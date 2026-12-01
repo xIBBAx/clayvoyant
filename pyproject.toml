@@ -49,9 +49,10 @@ clayvoyant = "sastudio.cli:main"
 sastudio = "sastudio.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/xIBBAx/clayvoyant"
+Homepage = "https://ibrahimsultan.com/clayvoyant"
+Documentation = "https://xibbax.github.io/clayvoyant/"
 Repository = "https://github.com/xIBBAx/clayvoyant"
-Documentation = "https://github.com/xIBBAx/clayvoyant/tree/main/docs"
+Author = "https://ibrahimsultan.com/"
 Changelog = "https://github.com/xIBBAx/clayvoyant/blob/main/docs/CHANGELOG.md"
 Issues = "https://github.com/xIBBAx/clayvoyant/issues"
 Security = "https://github.com/xIBBAx/clayvoyant/security/policy"

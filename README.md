@@ -12,6 +12,12 @@
 </p>
 
 <p align="center">
+  <a href="https://ibrahimsultan.com/clayvoyant"><b>Project page</b></a> ·
+  <a href="https://xibbax.github.io/clayvoyant/"><b>Documentation</b></a> ·
+  By <a href="https://ibrahimsultan.com/"><b>Ibrahim Sultan</b></a>
+</p>
+
+<p align="center">
   <a href="#make-a-film">Make a film</a> ·
   <a href="https://github.com/xIBBAx/clayvoyant/tree/main/examples/the-fast-one/">The sample film</a> ·
   <a href="https://github.com/xIBBAx/clayvoyant/blob/main/docs/INDIA.md">For India</a> ·
