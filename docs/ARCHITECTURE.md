@@ -111,6 +111,7 @@ films nothing again, and a change to the engine's code films the affected shots 
 | `render/clay.py` | Sculpting the clay characters (cached per look) and what the clay renderer needs to know about this machine. |
 | `claydesign.py` | From a character's `look.design` to sculpt parameters. |
 | `direction.py` | The planner and its vocabulary: sets and marks, cameras, light, gestures, openings, endings; validation of every `direction:` key. |
+| `setmarks.py` | Where each clay set's marks stand, read from `engine/clay/sets.py` without Blender, so validation can time walks on the film's own positions. |
 | `models.py` | Your own 3D characters: inspect, import and export glTF/GLB, FBX and OBJ. |
 | `stopmotion/` | Writes a job per shot (set, light, cast, lines, acting keys, camera) and films it in Blender; shot cache, keyed by the engine's code too. `stopmotion/check.py`: `sastudio check`, every drawing posed and measured, nothing drawn. |
 | `lipsync.py` | Mouth shapes from phoneme timings, or from the words (Latin and nine Indian scripts) and the loudness of the voice. |

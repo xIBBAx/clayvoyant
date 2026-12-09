@@ -430,3 +430,32 @@ def test_a_bench_or_a_sofa_seats_two_and_no_more(tmp_path, monkeypatch):
     full = _staged(tmp_path / "b", "      set: street\n      blocking: { ana: bench }\n",
                    '      - { id: l1, who: ana, say: "Sit." }\n      - { id: l2, who: dev, say: "Thanks.", act: [sit_down] }\n')
     assert any("no free seat" in p.message for p in D.validate(full) if p.level == "error")
+
+
+def test_a_walk_the_lines_leave_no_time_for_is_said_before_filming(tmp_path):
+    # sent across the cafe to the far table, and told to get up again on the very next line: the film would drop the
+    # walk and the sit (its log: "told to stand up at frame N, before the last direction was done"); validate says so first
+    proj = _staged(tmp_path, "      set: cafe\n      blocking: { ana: standing_right, dev: standing_left }\n",
+                   '      - { id: l1, who: ana, say: "Wait for me.", go: table_left }\n'
+                   '      - { id: l2, who: ana, say: "No, come on.", act: [stand_up] }\n')
+    found = [p for p in D.validate(proj) if p.level == "warning" and "before the last direction was done" in p.message]
+    assert found, [p.message for p in D.validate(proj)]
+    p = found[0]
+    assert p.where == "one.l2" and "'ana': told to stand up at frame" in p.message and "the walk to table_left" in p.message
+    assert "line 'l1'" in p.hint
+
+
+def test_a_walk_with_enough_lines_after_it_is_not_flagged(tmp_path):
+    talk = "This is a long enough line for anybody to cross the whole room and sit down at the far table, and then some more."
+    proj = _staged(tmp_path, "      set: cafe\n      blocking: { ana: standing_right, dev: standing_left }\n",
+                   '      - { id: l1, who: ana, say: "Wait for me.", go: table_left }\n'
+                   f'      - {{ id: l2, who: dev, say: "{talk}" }}\n'
+                   '      - { id: l3, who: ana, say: "No, come on.", act: [stand_up] }\n')
+    assert not [p for p in D.validate(proj) if "before the last direction was done" in p.message]
+
+
+def test_a_short_walk_to_a_near_mark_is_not_flagged(tmp_path):
+    proj = _staged(tmp_path, "      set: corridor\n      blocking: { ana: left, dev: right }\n",
+                   '      - { id: l1, who: ana, say: "Look at this.", go: centre }\n'
+                   '      - { id: l2, who: ana, say: "And this.", go: left }\n')
+    assert not [p for p in D.validate(proj) if "before the last direction was done" in p.message]

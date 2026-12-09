@@ -326,6 +326,7 @@ def validate(project) -> list[Problem]:
             out.append(Problem("error", f"{where}.open_with", f"Unknown camera '{d['open_with']}'.",
                                _suggest(d["open_with"], SHOTS)))
         out += _staging(s, d, set_info, set_name)
+        out += _walk_times(project, s, d, set_name)
         out += _guests(project, s, d, set_info, present)
         line_ids = [ln.id for ln in s.lines]
         covered: dict[str, int] = {}
@@ -519,6 +520,94 @@ def _staging(s, d: dict, set_info: dict, set_name: str) -> list[Problem]:
         if g == "typing" and blocking.get(cid) not in desks:
             out.append(Problem("warning", f"{where}.business.{cid}", f"'{cid}' types as the scene opens but is not at a desk.",
                                "Block them to a seat at a table: " + (", ".join(sorted(desks)) or "this set has none") + "."))
+    return out
+
+
+# How the clay film times a scene and a walk (stopmotion._gesture_keys, timeline.line_beat, engine/clay/acting.Actor.walk):
+# a line is a short breath and then at least a second; a walk takes its length over the walker's speed, plus 8 frames to
+# set off and stop; sitting takes the walker's own sit time. The film runs at 24 frames a second.
+FILM_FPS = 24
+LEAD_IN_S = 0.12
+MIN_LINE_S = 1.0
+WALK_IN_SPEED = .095
+SLACK_S = 0.25      # a walk short by less than this is lost in how long the line is really spoken
+
+
+def _walk_times(project, s, d: dict, set_name: str) -> list[Problem]:
+    """A clay film drops a walk that is not finished when the same person is given their next direction (told to stand up
+    on the way to a seat, sent somewhere else before arriving), and its log says so. This says it before filming: each
+    walk is timed on the lines it has, as straight as it can go (a real route round the furniture is only longer), so a
+    warning here is a walk that cannot finish however it is routed."""
+    from . import setmarks
+    from .claydesign import acting_style
+
+    marks = setmarks.marks().get(set_name)
+    if not marks:
+        return []
+    out: list[Problem] = []
+    blocking = d.get("blocking") or {}
+    gap = float((project.data.get("speech") or {}).get("gap_seconds", 0.35))
+    pos: dict[str, tuple] = {c: marks[m]["pos"] for c, m in blocking.items() if m in marks}
+    taken = {m for m in blocking.values() if m in marks and marks[m]["seat"]}
+    busy: dict[str, tuple] = {}      # who -> (when the last direction is done, what it was, its line)
+    pace: dict[str, tuple] = {}
+
+    def style(cid):
+        if cid not in pace:
+            try:
+                st = acting_style(project, cid)
+            except Exception:       # a character the engine cannot style is reported elsewhere; time it as anyone
+                st = {}
+            pace[cid] = (float(st.get("speed") or .075), int(st.get("sit") or 22))
+        return pace[cid]
+
+    def walk_s(cid, a, b, speed=None):
+        dist = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** .5
+        return 0.0 if dist < .05 else (dist / (speed or style(cid)[0]) + 8) / FILM_FPS
+
+    def told(cid, at, what, ln):
+        done = busy.get(cid)
+        if done and at + SLACK_S < done[0]:
+            short = done[0] - at
+            out.append(Problem("warning", f"{s.id}.{ln.id}",
+                               f"'{cid}': told to {what} at frame {int(at * FILM_FPS)}, before the last direction was done "
+                               f"({done[1]}, line '{done[2]}' needs about {short:.1f} s more, even walking straight there).",
+                               f"Give line '{done[2]}' or the lines after it more time (more words, or pause_after), "
+                               "or a nearer mark."))
+
+    t = 0.0
+    for ln in s.lines:
+        if ln.is_card:
+            t += float((ln.card or {}).get("seconds") or 3.0)
+            continue
+        start = t + LEAD_IN_S
+        end = start + max(_estimate(ln) + (gap if ln.pause_after is None else float(ln.pause_after)), MIN_LINE_S)
+        who, acts = ln.who, ln.act or []
+        if who and "walk_in" in acts and "door" in marks and who in pos:
+            at = start + 10 / FILM_FPS
+            busy[who] = (at + walk_s(who, marks["door"]["pos"], pos[who], WALK_IN_SPEED), "walking in", ln.id)
+        if who and "stand_up" in acts:
+            told(who, start, "stand up", ln)
+            busy.pop(who, None)
+        if who and "sit_down" in acts and who in pos:
+            told(who, start, "sit down", ln)
+            free = [m for m, v in marks.items() if v["seat"] and m not in taken]
+            if free:
+                seat = min(free, key=lambda m: (marks[m]["pos"][0] - pos[who][0]) ** 2 + (marks[m]["pos"][1] - pos[who][1]) ** 2)
+                taken.add(seat)
+                busy[who] = (start + walk_s(who, pos[who], marks[seat]["pos"]) + style(who)[1] / FILM_FPS,
+                             f"sitting down at {seat}", ln.id)
+                pos[who] = marks[seat]["pos"]
+        if who and ln.go in marks and who in pos:
+            at = start - 8 / FILM_FPS
+            told(who, at, f"walk to {ln.go}", ln)
+            sit = style(who)[1] / FILM_FPS if marks[ln.go]["seat"] else 0.0
+            busy[who] = (at + walk_s(who, pos[who], marks[ln.go]["pos"]) + sit, f"the walk to {ln.go}", ln.id)
+            pos[who] = marks[ln.go]["pos"]
+        if who and "walk_out" in acts:
+            told(who, end - 6 / FILM_FPS, "walk out", ln)
+            busy.pop(who, None)
+        t = end
     return out
 
 

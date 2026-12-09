@@ -263,7 +263,10 @@ Two gestures in one line may not use the same body part; a gesture that needs a 
 needs a set that has one. `sastudio validate` also follows the staging line by line and refuses what
 a body cannot do: two people on one mark (a sofa or a bench seats two), a seat that is already
 taken, a line spoken after its speaker walked out or before they walked in; typing away from a
-desk is a warning. `sit_down` walks to the nearest free seat; `walk_in` enters through the
+desk is a warning. It also times every walk (`go`, `sit_down`, `walk_in`) on the lines that follow it, and warns when the
+same person is given their next direction before the walk can be over: a clay film drops a walk that is cut short, sit
+and all. The walk is timed as if it went straight there, so a warning means it cannot finish whatever route it takes;
+give the line more words or a `pause_after`, or choose a nearer mark. `sit_down` walks to the nearest free seat; `walk_in` enters through the
 set's door (or from the side, where there is none) and arrives as the line begins; `typing` puts
 the hands on the table of whoever is sitting at one; a mug or a phone appears in the hand that
 holds it. A speaker with no gesture of their own talks with their hands, changing on the thought,
