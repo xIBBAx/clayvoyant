@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Walks that the lines leave no time for are said before filming.** `sastudio validate` times every walk on the set's
+  own marks and the walker's own pace, and warns when the next direction for the same person comes before the walk can
+  be over (sent to the far table and told to get up on the next line), in the words the film's log uses (#38).
+- Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
+
 ## 0.4.0 (2026-11-14)
 
 Bodies that do not pass through things, and people who move like themselves. The clay engine has a name:
