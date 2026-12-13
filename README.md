@@ -8,7 +8,8 @@
   <b>See the scam coming.</b><br>
   <b>Clay stop-motion films, written as plain text.</b><br>
   Describe the people, write what they say, choose where it happens.<br>
-  The studio sculpts the cast, builds the set, lights it, films it and gives it a voice.
+  The studio sculpts the cast, builds the set, lights it, films it and gives it a voice.<br>
+  It all runs on your own computer: no video-generation model, no account, no API key.
 </p>
 
 <p align="center">
@@ -62,6 +63,17 @@ seventeen shots on twos and assembles a subtitled film in `examples/the-fast-one
 account and no API key. Edit a line and only the shots it can affect are filmed again.
 (`clayvoyant` works in place of `sastudio`: the project was called Security Awareness Studio until
 November 2026.)
+
+Or straight from [PyPI](https://pypi.org/project/clayvoyant/), a film of your own in three lines:
+
+```bash
+pip install "clayvoyant[clay,voices]" && clayvoyant voices install kokoro
+clayvoyant init my-film --template india --org "Your Organisation" --email it-help@your-org.in
+clayvoyant film my-film --preset draft
+```
+
+That films the five India scenes below in English, with your organisation's name in them. Add
+`--lang hi-IN` for the same film in Hindi.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/xIBBAx/clayvoyant/main/docs/media/film/the-fast-one-sheet.jpg" width="100%" alt="Twelve frames from The Fast One. A cafe at dusk with the city in the window: Tara at a table with her laptop and Odile behind the counter, seen whole; Tara listening in close-up while Odile explains which Wi-Fi is hers; Tara reading out what the other network wants; the two of them at the table; Odile in close-up, smiling. A key point card. Then an office in morning light: Tara arriving at Bashir's desk; Bashir, bearded and in glasses, asking what stopped her; Tara explaining with her palms open; Bashir standing to make his point; the two of them as he offers to buy the coffee. A last key point card.">
@@ -162,6 +174,12 @@ commands above in its terminal ([what that gives you](https://github.com/xIBBAx/
 
 ## For India
 
+> **For Cyber Jaagrookta Diwas.** Schools, colleges, panchayats and municipalities mark it on the first
+> Wednesday of every month ([CIET-NCERT](https://ciet.ncert.gov.in/activity/cjd_ssw)). The `india`
+> template gives that hour a film in English, Hindi, or Hindi in Roman letters, an upright clip of each
+> scam small enough to forward on WhatsApp, and an A4 poster of each lesson for the notice board. The
+> people are invented; the helplines are real, and the first scene closes on the cyber crime helpline, 1930.
+
 Five everyday scams, each a short scene in English and Hindi, in your organisation's name:
 "digital arrest" on a video call, a UPI request that wants your PIN, a caller who needs your OTP,
 an electricity-bill message with an app to install, and a customer-care number from the top of a
@@ -200,8 +218,9 @@ flowchart LR
 Acting is a pure function of the frame, so any shot can be filmed alone, shots of one scene always
 agree, and a shot that stopped half way resumes at its first missing drawing. Every drawing is held
 to the measures motion research uses for physical plausibility before it is drawn: nothing inside
-anything, nobody floating, no foot sliding ([RESEARCH.md](https://github.com/xIBBAx/clayvoyant/blob/main/docs/RESEARCH.md)).
-Sculpts, voices and shots are cached by content. [ARCHITECTURE.md](https://github.com/xIBBAx/clayvoyant/blob/main/docs/ARCHITECTURE.md) and
+anything, no foot more than 5 mm off what it stands on, no standing foot sliding 5 mm in a frame ([RESEARCH.md](https://github.com/xIBBAx/clayvoyant/blob/main/docs/RESEARCH.md)).
+Sculpts, voices and shots are cached by content, and the mix is mastered to -16 LUFS with a -1.5 dBTP
+ceiling, then measured again once the film is encoded. [ARCHITECTURE.md](https://github.com/xIBBAx/clayvoyant/blob/main/docs/ARCHITECTURE.md) and
 [CLAY_MOTION.md](https://github.com/xIBBAx/clayvoyant/blob/main/docs/CLAY_MOTION.md) have the detail.
 
 ## What it costs to run
@@ -214,6 +233,8 @@ Measured on one laptop on 2026-11-11 (Intel Core i7-10750H, 12 threads, GeForce 
 - Filming at `preview` (1280x720): 4.7 seconds a drawing, about 2.3 minutes of work for each
   second of film on twos. `draft` (960x540) takes about half that. People the camera cannot see are
   not drawn.
+- The whole sample at `preview`, every shot from nothing: 55 minutes 11 seconds. Changing only its
+  last shot: 3 minutes 17 seconds, with the other 16 shots reused from the cache.
 - The cards renderer: the 14-minute starter film in 90 seconds at `preview` and 2 minutes 41 seconds
   at `final`, on the CPU.
 
@@ -280,3 +301,9 @@ Code, sculpts, sets and sample scripts: [MIT](https://github.com/xIBBAx/clayvoya
 Every bundled file is listed in [ASSET_LICENSES.md](https://github.com/xIBBAx/clayvoyant/blob/main/docs/ASSET_LICENSES.md). Optional voice software
 keeps its own licences ([details](https://github.com/xIBBAx/clayvoyant/blob/main/docs/VOICE_PROVIDERS.md#kokoro)). Films you make are yours, and
 you do not need to credit this project in them.
+
+## More by Ibrahim Sultan
+
+- [Ochrebound](https://github.com/xIBBAx/ochrebound): a painted 2.5D platformer you play in the browser.
+- [Somewhere, For You](https://github.com/xIBBAx/somewhere-for-you): a small 3D world in the browser, made to be given to someone.
+- [ibrahimsultan.com](https://ibrahimsultan.com/): the rest of my work.
