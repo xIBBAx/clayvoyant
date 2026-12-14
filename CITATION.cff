@@ -1,11 +1,32 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: Clayvoyant
+type: software
+title: "Clayvoyant"
+abstract: >-
+  Clayvoyant turns plain YAML scripts into clay stop-motion films with voices and subtitles.
+  Python sculpts the characters from signed-distance fields, checks every drawing for contact, and
+  drives Blender to film them on the user's own computer. Voices are spoken by a local model, and
+  finished shots are cached by content, so an edit films again only what it touched. It includes
+  security-awareness stories in English and Hindi.
 authors:
   - family-names: Sultan
     given-names: Ibrahim
-    website: https://ibrahimsultan.com/
-repository-code: https://github.com/xIBBAx/clayvoyant
-url: https://ibrahimsultan.com/clayvoyant
+    alias: xIBBAx
+    city: Mumbai
+    country: IN
+    website: "https://ibrahimsultan.com/"
+    # orcid: "https://orcid.org/XXXX-XXXX-XXXX-XXXX"
+repository-code: "https://github.com/xIBBAx/clayvoyant"
+url: "https://ibrahimsultan.com/clayvoyant"
 version: 0.4.0
+date-released: "2026-11-14"
 license: MIT
+keywords:
+  - stop motion
+  - Blender
+  - Python
+  - procedural animation
+  - signed distance fields
+  - text to speech
+  - security awareness
+  - YAML
