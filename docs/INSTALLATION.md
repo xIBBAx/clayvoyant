@@ -5,13 +5,18 @@ You need **Python 3.11 or newer** and **FFmpeg**. Everything else is optional.
 | You want to | Install |
 |---|---|
 | Make a film with the cards renderer (any computer) | Python, FFmpeg, this package |
-| Hear a free placeholder voice | + espeak-ng |
-| Real voices | + a Sarvam or ElevenLabs account ([API_SETUP.md](API_SETUP.md)) |
+| Make a film in clay stop motion | + Blender 4.2 or newer, the `clay` extra |
+| Hear a free placeholder voice | + espeak-ng (optional; otherwise timed silence) |
+| Hear free neural voices (Kokoro) | + the `voices` extra, the model (downloaded once) |
+| Use your own recorded voices | WAV files for the lines |
+| Use paid voices | A Sarvam or ElevenLabs account and key ([API_SETUP.md](API_SETUP.md)) |
 
-No Docker, no Node.js and no cloud account are needed. The cards renderer needs nothing else. Clay
-films (`sastudio film`) also need [Blender](https://www.blender.org/download/) 4.2 or newer on `PATH`
-(or named in `SASTUDIO_BLENDER`) and the sculpting extra: `pip install -e ".[clay,voices]"`. A GPU
-makes clay films quicker and is not required ([CLAY_MOTION.md](CLAY_MOTION.md)).
+No Docker, no Node.js and no cloud account are needed to make a film locally. The cards renderer
+needs no Blender, including when it uses still clay portraits (`v4`). Clay films (`sastudio film`)
+also need [Blender](https://www.blender.org/download/) 4.2 or newer on `PATH` (or named in
+`SASTUDIO_BLENDER`) and the sculpting extra. Use Blender's official build, or one with Cycles
+and OpenImageDenoise support: Sultan enables denoising, and some Linux distribution builds omit
+it. A GPU makes clay films quicker and is not required ([CLAY_MOTION.md](CLAY_MOTION.md)).
 
 ## Try it in your browser
 
@@ -24,9 +29,11 @@ sastudio init my-film --template india --style v3
 sastudio render my-film --preset draft
 ```
 
-The film is written to `my-film/build/en-IN/`; right-click it in the file list and choose Download. Use a drawn
-style (`v1` sketch, `v2` flat, `v3` cut-out): the default clay style and `sastudio film` need Blender, which this
-container leaves out (a much larger image).
+The film is written to `my-film/build/en-IN/`; right-click it in the file list and choose Download.
+The drawn styles (`v1` sketch, `v2` flat, `v3` cut-out) talk and blink; the `v4` cards style uses
+still portraits where supplied. Both work without Blender. `sastudio film` needs Blender, which
+this container leaves out (a much larger image). If the Kokoro download failed, run
+`sastudio voices install kokoro` again, or render with `--voices offline` for placeholder voices.
 
 Measured by the [Dev container workflow](../.github/workflows/devcontainer.yml), which builds this container the way
 Codespaces does on every change to it (a 4-core GitHub-hosted runner, 23 November 2026):
@@ -65,6 +72,17 @@ Check: `ffmpeg -version` should print a version line, and its configuration shou
 
 ## 2. This package
 
+Install the published package in a virtual environment:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate              # Windows: .venv\Scripts\activate
+pip install clayvoyant
+clayvoyant doctor
+```
+
+Or install from a checkout (which also gives you the example projects):
+
 ```bash
 git clone https://github.com/xIBBAx/clayvoyant
 cd clayvoyant
@@ -79,6 +97,10 @@ sastudio doctor
 With [uv](https://docs.astral.sh/uv/), `uv sync` installs the exact versions pinned in `uv.lock`,
 and `uv run sastudio doctor` runs the tool.
 
+For clay films, install `pip install "clayvoyant[clay]"` from PyPI or `pip install -e ".[clay]"`
+from a checkout. Install Blender as well, then run `sastudio doctor`. Both `clayvoyant` and
+`sastudio` are names for the same command.
+
 ## 3. Optional: free placeholder voice (espeak-ng)
 
 - Ubuntu/WSL: `sudo apt install espeak-ng`
@@ -90,6 +112,18 @@ subtitles, so you can check timing and layout.
 
 If espeak-ng is installed somewhere unusual, set `SASTUDIO_ESPEAK` to the program's path.
 
+## 4. Optional: free neural voices (Kokoro)
+
+```bash
+pip install "clayvoyant[voices]"     # from a checkout: pip install -e ".[voices]"
+sastudio voices install kokoro      # downloads the model once (about 350 MB)
+```
+
+For both clay films and Kokoro, install `clayvoyant[clay,voices]` (or `.[clay,voices]` from a checkout).
+Kokoro runs locally, with no API key. Give a character `voice: { provider: kokoro }` or add
+`--voices kokoro` to a render; the India template already uses it. See [VOICE_PROVIDERS.md](VOICE_PROVIDERS.md#kokoro)
+for languages, voices and their limits.
+
 ## Environment variables
 
 | Variable | Purpose |
@@ -97,6 +131,8 @@ If espeak-ng is installed somewhere unusual, set `SASTUDIO_ESPEAK` to the progra
 | `SARVAM_API_KEY`, `ELEVENLABS_API_KEY` | your provider keys (only for `--live` generation; see [API_SETUP.md](API_SETUP.md)) |
 | `SASTUDIO_FFMPEG`, `SASTUDIO_FFPROBE` | FFmpeg programs, if not on PATH |
 | `SASTUDIO_ESPEAK` | espeak-ng program, if not on PATH |
+| `SASTUDIO_BLENDER` | Blender program, if not on PATH |
+| `SASTUDIO_KOKORO_DIR` | directory for the local Kokoro model |
 
 ## Where it has been tested
 

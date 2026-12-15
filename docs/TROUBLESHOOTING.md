@@ -39,6 +39,13 @@ voice ([INSTALLATION.md](INSTALLATION.md#3-optional-free-placeholder-voice-espea
 Install Blender and put it on `PATH`, or set `SASTUDIO_BLENDER` to the program's path. On WSL2 the
 Windows `blender.exe` works too.
 
+**`Failed to denoise, build has no OpenImageDenoise support`**
+
+Sultan uses Cycles with denoising enabled. Some Linux distribution builds of Blender lack the
+denoiser, even if their version is new enough. Install Blender from [blender.org](https://www.blender.org/download/)
+and set `SASTUDIO_BLENDER` to that executable if the system Blender is still on your PATH.
+Setting `SASTUDIO_CLAY_DEVICE=CPU` alone does not add the missing denoiser.
+
 **`Sculpting clay characters needs numpy, scipy and scikit-image.`**
 `pip install "clayvoyant[clay]"` (from a clone: `pip install -e ".[clay]"`).
 
