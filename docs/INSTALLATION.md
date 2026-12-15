@@ -14,8 +14,9 @@ You need **Python 3.11 or newer** and **FFmpeg**. Everything else is optional.
 No Docker, no Node.js and no cloud account are needed to make a film locally. The cards renderer
 needs no Blender, including when it uses still clay portraits (`v4`). Clay films (`sastudio film`)
 also need [Blender](https://www.blender.org/download/) 4.2 or newer on `PATH` (or named in
-`SASTUDIO_BLENDER`) and the sculpting extra. A GPU makes clay films quicker and is not required
-([CLAY_MOTION.md](CLAY_MOTION.md)).
+`SASTUDIO_BLENDER`) and the sculpting extra. Use Blender's official build, or one with Cycles
+and OpenImageDenoise support: Sultan enables denoising, and some Linux distribution builds omit
+it. A GPU makes clay films quicker and is not required ([CLAY_MOTION.md](CLAY_MOTION.md)).
 
 ## Try it in your browser
 
