@@ -1,10 +1,14 @@
 # Rendering
 
 `sastudio render` turns a project into a finished film: a video, subtitles in two formats, a
-transcript and a manifest. It needs Python and FFmpeg, and no GPU, no Blender and no account.
+transcript and a manifest. The cards renderer needs Python and FFmpeg, no GPU and no Blender.
+Clay films also need Blender and the sculpting extra (see [Clay films](#clay-films)). Neither
+renderer needs an account when you use free voices.
 
 ```bash
 sastudio render my-film                                  # the whole film, with the project's settings
+sastudio render my-film --renderer cards                  # cards, even for a project set to clay
+sastudio film my-film --preset draft                     # film in clay, in Blender
 sastudio render my-film --preset draft                   # fast, small, for checking timing
 sastudio render my-film --scenes too_good_email          # one scene (or a comma-separated list)
 sastudio render my-film --lang hi-IN                     # one of project.languages
@@ -13,15 +17,22 @@ sastudio render my-film --voice-fallback offline         # placeholder voices fo
 
 ## Renderers
 
-| Renderer | Status in 0.1 | What it draws |
+| Renderer | How to choose it | What it draws |
 |---|---|---|
-| `cards` (the default) | **Included** | A clean 2D layout: your logo and colours, scene titles and headlines, each character's portrait with a name label, the speaker highlighted, subtitles, key-point cards, an intro card and a closing card with your reporting address. |
-| `clay` | `sastudio film`, or `--renderer clay` | Sculpted clay characters filmed in Blender on twos: sets, cameras, light, acting, lip sync. Needs Blender and the `clay` extra. See [CLAY_MOTION.md](CLAY_MOTION.md). |
+| `cards` (the default) | `sastudio render`, or `--renderer cards` | A clean 2D layout: your logo and colours, scene titles and headlines, each character's portrait with a name label, the speaker highlighted, subtitles, key-point cards, an intro card and a closing card with your reporting address. |
+| `clay` | `sastudio film`, or `--renderer clay` | Sculpted clay characters filmed in Blender on twos: sets, cameras, light, acting, lip sync. Needs Blender 4.2 or newer and the `clay` extra. See [CLAY_MOTION.md](CLAY_MOTION.md). |
+
+Set a project's renderer in `studio.yaml` (`render.renderer: cards` or `clay`). `sastudio render`
+uses that setting (cards if none is given); `--renderer` overrides it for this render, and
+`sastudio film` chooses clay.
 
 The five character portraits that ship with the starter project are images, so the cards
-renderer uses them on any computer. They were rendered with the clay engine, which is not part
-of this release; you cannot re-render or re-sculpt them with 0.1. To use your own artwork, point
-`look.portrait` at any PNG with a transparent background ([CHARACTERS.md](CHARACTERS.md)).
+renderer uses them on any computer. The clay engine that made them, Sultan, now ships with the
+package. With the clay requirements installed, `sastudio clay build my-film` sculpts the cast;
+`sastudio clay portraits my-film` renders stills in `assets/characters/<id>_clay.png` (add `--force`
+to replace existing stills). Point `look.portrait` at the still you want to use, or any PNG with a
+transparent background
+([CHARACTERS.md](CHARACTERS.md)).
 
 ## Presets
 
@@ -34,14 +45,17 @@ Every preset is 24 frames per second, H.264 video (`yuv420p`, BT.709) with AAC s
 | `preview` | 1280 x 720 | CRF 23, `fast` | sharing a review copy |
 | `final` | 1920 x 1080 | CRF 16, `slow` | the film you publish |
 
-Set the default in `studio.yaml` (`render.preset`) and override it with `--preset`.
+Set the default in `studio.yaml` (`render.preset`) and override it with `--preset`. The `final`
+preset has not yet been run for a whole clay film; the sample was filmed at `preview`.
 
 ### Character styles
 
-`render.character_style` picks how characters look: `v1` sketch, `v2` flat, `v3` cutout or `v4`
-clay (the default). The drawn styles (v1-v3) animate the speaker's mouth and blinks on twos; see
-[CHARACTERS.md](CHARACTERS.md#four-styles). Changing the style re-renders every scene once; the
-figures are drawn once per design and kept in `.studio/work/figures`.
+In a cards film, `render.character_style` picks how characters look: `v1` sketch, `v2` flat, `v3`
+cutout or `v4` clay portraits (the default); `look.style` overrides it for one person. A `v4`
+portrait is a still, not a film in Blender. With `v4`, a character described in `look.design`
+without a portrait falls back to `v2` flat. The drawn styles (v1-v3) animate the speaker's mouth and blinks
+on twos; see [CHARACTERS.md](CHARACTERS.md#four-styles). Changing the style re-renders every scene
+once; the figures are drawn once per design and kept in `.studio/work/figures`.
 
 Measured on the machine in [REQUIREMENTS.md](REQUIREMENTS.md): drawing all six variants
 of one character takes about 0.3 s (flat), 0.4 s (sketch) and 0.9 s (cut-out); a 75-second scene at
@@ -102,21 +116,25 @@ phone held upright: the organisation and the title at the top, the film across t
 line's words below it in large type set in the font its script needs, and where to report along
 the foot. The encode is sized to stay under `--max-mb` (15 MB by default). `posters` prints each
 scene's headline and key point as an A4 or Letter page at 300 dpi. `share --each` makes one phone clip
-per scene, and `share --scenes a,b` only the scenes named.
+per scene, and `share --scenes a,b` only the scenes named. `share` uses the project's
+`render.renderer`: set it to `clay` for clay phone clips.
 
 ## Only what changed is rendered again
 
 Each scene video is stored in `.studio/work/<language>/scenes/` with a key made from everything
 that affects its pictures: the scene's timeline (text, timing, speakers), the look (logo, colours,
 portraits, backdrop images, subtitle settings), the preset and the tool version. If the key
-matches and the stored video still decodes to the expected number of frames, the scene is reused;
-a damaged stored video is rendered again. Changing a logo re-renders every scene but re-voices
-nothing; changing one line re-renders one scene.
+matches and `ffprobe` still counts the expected number of video packets, the scene is reused;
+if that check fails, it is rendered again. Changing a logo re-renders every scene but re-voices
+nothing. In a cards film, changing just one line usually re-renders its scene.
+
+Clay films also cache each filmed shot by its own inputs, rigs and engine code. Unchanged shots
+are reused even when the scene videos need to be assembled again.
 
 Voices have their own cache (see [VOICE_PROVIDERS.md](VOICE_PROVIDERS.md#cache)).
 `sastudio clean my-film` deletes the scene videos and work files in `.studio/work/`. It keeps the
-finished films in the output folder and the voice cache, which may have cost money. Delete the
-output folder yourself if you want it gone.
+finished films in the output folder, sculpts, filmed shots and the voice cache, which may have
+cost money. Delete the output folder yourself if you want it gone.
 
 ## Sound
 
@@ -161,9 +179,10 @@ output folder yourself if you want it gone.
 
 ## Speed and memory
 
-Scenes render in parallel. `--jobs` sets how many at once (default: half your CPU threads, at most
-6), and each scene's encoder gets an equal share of the threads. Memory, not CPU, is usually the
-limit: lower `--jobs` if your computer starts swapping.
+Cards scenes and the assembly of clay scenes run in parallel. `--jobs` sets how many at once
+(default: half your CPU threads, at most 6), and each scene's encoder gets an equal share of the
+threads. Clay shots are filmed one Blender at a time. Memory, not CPU, is usually the limit:
+lower `--jobs` if your computer starts swapping.
 
 Measured on one machine (Intel Core i7-10750H, 12 threads, 7.7 GB available to WSL2, FFmpeg 6.1.1),
 rendering the 12-scene starter film (14 min 19 s, silent placeholder voices), re-measured on
@@ -181,24 +200,40 @@ speed it up.
 
 ## Clay films
 
-`sastudio film my-film` (the same as `sastudio render my-film --renderer clay`, or
-`render.renderer: clay` in `studio.yaml`) films the scenes in clay and puts them through the same
-assembly as every other film: subtitles, cards, intro and outro, loudness, the manifest.
+`sastudio film my-film` (the same as `sastudio render my-film --renderer clay`, or `sastudio render`
+with `render.renderer: clay` in `studio.yaml`) films the scenes in Sultan and puts them through the
+same assembly as every other film: subtitles, cards, intro and outro, loudness, the manifest.
+
+Install Blender 4.2 or newer and the sculpting extra (see [INSTALLATION.md](INSTALLATION.md)).
+For clay films with the free neural voice, from a checkout:
+
+```bash
+pip install -e ".[clay,voices]"
+sastudio voices install kokoro           # once
+sastudio film my-film --preset draft --voices kokoro
+```
+
+From PyPI, use `pip install "clayvoyant[clay,voices]"` instead. The `voices` extra and the Kokoro
+download are only needed if you use Kokoro. A GPU makes filming quicker; it is not required.
+Rendering on a remote GPU is not built.
 
 | | |
 |---|---|
 | Presets | `draft` 960x540 at 6 samples, `preview` 1280x720 at 12, `final` 1920x1080 at 24 |
 | Cadence | on twos: twelve drawings a second |
-| Reuse | each shot is stored by a hash of what can affect it; an interrupted shot resumes at its first missing drawing |
-| Watchdog | Blender is stopped if it draws nothing new for 20 minutes (`SASTUDIO_CLAY_STALL_MINUTES`) and the shot is started once more (`SASTUDIO_CLAY_RETRIES`); a drawing of one flat colour is thrown away and drawn again; no Blender outlives sastudio, even after `kill -9` on Linux |
+| Reuse | each shot is stored by a hash of what can affect it, including rigs and engine code; an interrupted shot resumes at its first missing drawing |
+| Watchdog | Blender is stopped if it draws nothing new for 20 minutes (`SASTUDIO_CLAY_STALL_MINUTES`) and a recoverable failure starts the shot once more (`SASTUDIO_CLAY_RETRIES`, default 1); a drawing of one flat colour is thrown away and drawn again; no Blender outlives sastudio, even after `kill -9` on Linux |
 | Disk | `sastudio clean <project> --shots` lists filmed shots nothing uses any more (a dry run until `--yes`) |
 | Where | sculpts in `.studio/rig`, shots in `.studio/cache/clay`, voices in `.studio/cache/voices` |
 | Device | `SASTUDIO_CLAY_DEVICE=CPU` skips the GPU request; by default a GPU is asked for and the CPU is the fallback, and the log says which was used |
 | Blender | `SASTUDIO_BLENDER` names the program; on WSL2 a Windows `blender.exe` works and paths are converted |
 
 A scene's title is laid over a filmed opening shot rather than a card; a name tag appears the first
-time each person speaks. `sastudio clean` removes work files and keeps finished films, sculpts and
-voices. How it works and what it costs: [CLAY_MOTION.md](CLAY_MOTION.md).
+time each person speaks. `sastudio check my-film` poses and measures every planned drawing without
+drawing it. A shot that fails the physical checks is refused before filming. Imported models can
+stand, walk, turn, look, talk and gesture; they do not sit or use hands. CI has no Blender, so the
+clay smoke test only runs where Blender is installed. How it works and what it costs:
+[CLAY_MOTION.md](CLAY_MOTION.md).
 
 ## Problems
 
