@@ -21,7 +21,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from .audio.ffmpeg import ffmpeg_exe, ffprobe_exe
+from .audio.ffmpeg import concat_entry, ffmpeg_exe, ffprobe_exe
 from .build import build, ui_label
 from .errors import RenderError
 from .render import style as S
@@ -101,12 +101,12 @@ def compose(project, lang: str, film: Path, srt: Path, out: Path, max_mb: float 
         rows, t = [], 0.0
         for i, (a, b, text) in enumerate(cues):
             if a > t + 0.01:
-                rows += [f"file '{blank.as_posix()}'", f"duration {a - t:.3f}"]
+                rows += [concat_entry(blank), f"duration {a - t:.3f}"]
             png = tmp / f"cue{i:04d}.png"
             _layer(project, lang, text).save(png)
-            rows += [f"file '{png.as_posix()}'", f"duration {max(0.04, b - max(a, t)):.3f}"]
+            rows += [concat_entry(png), f"duration {max(0.04, b - max(a, t)):.3f}"]
             t = b
-        rows += [f"file '{blank.as_posix()}'", f"duration {max(0.04, dur - t):.3f}", f"file '{blank.as_posix()}'"]
+        rows += [concat_entry(blank), f"duration {max(0.04, dur - t):.3f}", concat_entry(blank)]
         (tmp / "layers.txt").write_text("\n".join(rows) + "\n", "utf-8")
         graph = (f"[0:v]split=2[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
                  f"boxblur=24:2,eq=brightness=-0.22:saturation=0.85[bg];[b]scale={W}:-2[fg];"

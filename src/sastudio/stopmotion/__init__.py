@@ -905,11 +905,11 @@ def _plan_for(project, scene_id: str):
 
 
 def _encode(folder_frames: list[Path], out: Path) -> None:
-    from ..audio.ffmpeg import ffmpeg_exe
+    from ..audio.ffmpeg import concat_entry, ffmpeg_exe
 
     out.parent.mkdir(parents=True, exist_ok=True)
     listing = out.with_suffix(".frames.txt")
-    listing.write_text("".join(f"file '{p.as_posix()}'\nduration {STEP / FPS}\n" for p in folder_frames), "utf-8")
+    listing.write_text("".join(f"{concat_entry(p)}\nduration {STEP / FPS}\n" for p in folder_frames), "utf-8")
     subprocess.run([ffmpeg_exe(), "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-vf", f"fps={FPS}",
                     "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-map_metadata", "-1", str(out)], check=True)
     listing.unlink(missing_ok=True)

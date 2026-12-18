@@ -149,3 +149,37 @@ def test_output_outside_project_refused(tmp_path):
 @pytest.mark.skipif(os.environ.get("SASTUDIO_LIVE_TESTS") != "1", reason="paid API tests are opt-in")
 def test_live_placeholder():
     """Opt-in hook for real-provider tests (SASTUDIO_LIVE_TESTS=1). No live test is implemented yet."""
+
+
+def test_a_quote_in_a_concat_list_is_escaped_and_a_line_break_refused():
+    from pathlib import Path
+
+    from sastudio.audio import ffmpeg as ff
+    from sastudio.errors import RenderError
+
+    assert ff.concat_entry(Path("/home/d'souza/a.mp4")) == "file '/home/d'\\''souza/a.mp4'"
+    with pytest.raises(RenderError, match="line break"):
+        ff.concat_entry(Path("/tmp/two\nlines/a.mp4"))
+
+
+@pytest.mark.skipif(not HAS_FFMPEG, reason="needs FFmpeg")
+def test_a_project_in_a_folder_with_an_apostrophe_builds_and_shares(project_dir, tmp_path, monkeypatch):
+    """The scenes were joined, and the phone film laid out, through an FFmpeg list that wrote every path between
+    single quotes without escaping a quote inside it: a project under C:\\Users\\D'Souza, or any folder named with an
+    apostrophe, rendered every scene and then failed with `Impossible to open '.../DSouza'`."""
+    import shutil
+    import tempfile
+    from pathlib import Path
+
+    from sastudio.build import build, probe_summary
+    from sastudio.share import share
+
+    temp = tmp_path / "D'Souza Temp"         # Windows keeps %TEMP% inside the user's own folder
+    temp.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(temp))
+    root = tmp_path / "D'Souza's films" / "p"
+    shutil.copytree(project_dir, root)
+    res = build(load_project(root), preset="draft", jobs=2, log=lambda m: None)
+    assert probe_summary(res.video)["video_frames"] > 0
+    out = share(load_project(root), log=lambda m: None)
+    assert out and all(Path(o).stat().st_size > 0 for o in (out if isinstance(out, list) else [out]))
