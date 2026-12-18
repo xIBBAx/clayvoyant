@@ -27,6 +27,7 @@ and in a scene's direction:
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -36,6 +37,12 @@ from .master import Target
 from .mix import Levels, MusicCue
 
 PACKS_DIR = Path.home() / ".cache" / "sastudio" / "sounds"
+
+
+def is_pack(project, item: str) -> bool:
+    """A sound.library entry that names an installed pack: a plain name (letters, digits, - and _), never a path, in
+    either slash (..\\..\\Documents on Windows would otherwise skip the check every path gets)."""
+    return bool(re.fullmatch(r"[a-z0-9_-]+", item)) and not (project.root / item).exists() and (PACKS_DIR / item).is_dir()
 
 
 @dataclass
@@ -60,8 +67,7 @@ def plan(project) -> SoundPlan:
     sp = SoundPlan(effects=bool(s.get("effects", True)), ambience=bool(s.get("ambience", True)))
     lib = s.get("library")
     for i, item in enumerate([lib] if isinstance(lib, str) else (lib or [])):
-        sp.library.append(PACKS_DIR / item if "/" not in item and not (project.root / item).exists() and (PACKS_DIR / item).is_dir()
-                          else _path(project, item, f"sound.library[{i}]"))
+        sp.library.append(PACKS_DIR / item if is_pack(project, item) else _path(project, item, f"sound.library[{i}]"))
     lv = s.get("levels") or {}
     base = Levels()
     sp.levels = Levels(effects=base.effects + float(lv.get("effects_db", 0)), ambience=base.ambience + float(lv.get("ambience_db", 0)),

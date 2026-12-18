@@ -12,8 +12,8 @@ import hashlib
 from pathlib import Path
 
 from ..audio.ffmpeg import decode_to_wav
-from ..errors import ProviderError
-from ..safepath import resolve_inside
+from ..errors import ProviderError, UnsafePathError
+from ..safepath import is_inside, resolve_inside
 from .base import Audio, PreparedRequest, Provider, check_wav, repair_wav
 from .common import spoken_text
 
@@ -33,6 +33,9 @@ class RecordedProvider(Provider):
             for ext in EXTS:
                 p = base / f"{line_id}{ext}"
                 if p.is_file():
+                    if not is_inside(folder, p):
+                        raise UnsafePathError(f"The recording {p} leads outside the project (a symbolic link).",
+                                              "Copy the recording itself into the recordings folder.")
                     return p
         return None
 

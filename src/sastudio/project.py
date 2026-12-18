@@ -26,6 +26,7 @@ from .text.speech import DEFAULT_LEXICON, SpeechRules, speak_email, speak_url
 
 PROJECT_FILE = "studio.yaml"
 MAX_FILE_BYTES = 1_000_000
+MAX_PROJECT_BYTES = 16_000_000   # studio.yaml and every scene file it names, together
 SCHEMA_VERSION = 1
 MODEL_EXTS = {".glb", ".gltf", ".fbx", ".obj"}
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
@@ -72,6 +73,8 @@ def read_yaml(path: Path) -> Any:
         return yaml.load(text, Loader=_NoAliasLoader)  # noqa: S506 - SafeLoader subclass
     except yaml.YAMLError as e:
         raise ConfigError(f"{path.name} is not valid YAML: {e}", "Check indentation and quotes around text with ':' in it.")
+    except RecursionError:
+        raise ConfigError(f"{path.name} is nested too deeply to read.", "A project file is a few levels of settings deep.") from None
 
 
 # --------------------------------------------------------------------------- issues
@@ -417,6 +420,7 @@ def load_project(root: str | Path, *, check: bool = True) -> Project:
 
     # Inline scene files before validating so the schema checks them too.
     scene_sources: list[str] = []
+    total = (root / PROJECT_FILE).stat().st_size
     expanded = []
     for i, entry in enumerate(data.get("scenes") or []):
         if isinstance(entry, dict) and "file" in entry and len(entry) <= 2:
@@ -426,6 +430,10 @@ def load_project(root: str | Path, *, check: bool = True) -> Project:
                 raise ConfigError(str(e.message), e.hint)
             if p.suffix.lower() not in {".yaml", ".yml"}:
                 raise ConfigError(f"Scene file {entry['file']} must be .yaml or .yml.")
+            total += p.stat().st_size
+            if total > MAX_PROJECT_BYTES:
+                raise ConfigError(f"The project's files come to over {MAX_PROJECT_BYTES:,} bytes together.",
+                                  "Name each scene file once; a film's scenes are a few kilobytes each.")
             sdata = read_yaml(p)
             if not isinstance(sdata, dict):
                 raise ConfigError(f"Scene file {entry['file']} must be a mapping.")
@@ -703,7 +711,7 @@ def _check_sound(project: Project, issues: list[Issue]) -> None:
         _check_file(project, m["file"], f"sound.music[{i}].file", AUDIO_EXTS, issues, 500_000_000)
     lib = s.get("library")
     for i, item in enumerate([lib] if isinstance(lib, str) else (lib or [])):
-        if "/" not in item and not (project.root / item).exists() and (sc.PACKS_DIR / item).is_dir():
+        if sc.is_pack(project, item):
             continue        # an installed pack (sastudio sounds install)
         try:
             p = resolve_inside(project.root, item, what=f"sound.library[{i}]", must_exist=True)

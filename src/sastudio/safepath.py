@@ -74,6 +74,11 @@ def _outside(base_real: Path, path: Path) -> Path | None:
     return None if real == base_real or base_real in real.parents else real
 
 
+def is_inside(base: Path, path: Path) -> bool:
+    """Whether `path`, links followed, is `base` or inside it."""
+    return _outside(Path(os.path.realpath(base)), path) is None
+
+
 def confined(base: Path, path: Path, *, what: str = "folder") -> Path:
     """`path`, made by this program under `base` (a working or output folder, not a path from a project file), before
     it is written into or deleted. Refused when it, or a symbolic link on the way to it, leads outside `base`: a

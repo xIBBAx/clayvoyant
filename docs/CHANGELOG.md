@@ -59,6 +59,12 @@
   take's full path, so copying or moving a project rendered every scene again; it names each take by its file now,
   whose name holds a hash of what it says. Whether Pillow shapes text with Raqm (and its version and FreeType's) is
   part of the key, so titles drawn before Raqm was installed are not reused (#67).
+- **Security: the smaller things a project from someone else could still reach.** A recording, a library sound or
+  a clay portrait linked from outside the project is refused or passed over; a Kokoro model folder is checked by
+  each file's SHA-256, not its size, before onnxruntime reads it; `check --filmed` uses the project's own rig and the
+  package's font and refuses a job naming a model outside the project; your own `.env` comes before a project's; a
+  `sound.library` entry is a pack only when it is a plain name; a file nested too deeply is a plain error; and a
+  project's files together are capped at 16 MB (#68).
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)
