@@ -357,12 +357,14 @@ def classroom(C):
     K.tube('underline', [(-2.9, -.05, .48), (-1.6, -.055, .44), (-.4, -.05, .5)], .018, '#f3ecdd', board)
     K.clock(3.4, 5.7, back - .06, **_clock(C))
     mp = K.frame(4.4, 3.6, back - .06, .95, .7, art=('#7fb0c8', '#9fc76a', '#e9d9a0'), seed=C.get('seed', 1) + 20)
-    K.desk(-4.6, 3.6, 1.5, .7, top='#b98a5e')
-    K.books(-5.3, 3.5, 1.53, seed=5)
-    K.mug(-3.8, 3.4, 1.53, hex_=acc)
-    lap = K.laptop(-4.6, 3.65, 1.53, rot=math.pi)
-    K.chair(-4.6, 4.75, 0, hex_='#3f6f6a')
-    for row, y in enumerate((-2.2, -5.2)):
+    # the teacher's chair and the front row's chairs need room behind them to be pushed back and stood at (51 cm): the
+    # teacher's desk stands clear of the wall, the back row clear of the front row's chairs
+    K.desk(-4.6, 3.4, 1.5, .7, top='#b98a5e')
+    K.books(-5.3, 3.3, 1.53, seed=5)
+    K.mug(-3.8, 3.2, 1.53, hex_=acc)
+    lap = K.laptop(-4.6, 3.45, 1.53, rot=math.pi)
+    K.chair(-4.6, 4.55, 0, hex_='#3f6f6a')
+    for row, y in enumerate((-2.2, -5.4)):
         for col, x in enumerate((-4.8, -1.6, 1.6, 4.8)):
             K.desk(x, y, 1.05, .55, 1.3, top='#c2946a', leg='#4a5a66', drawers=False, user=-1)
             K.chair(x, y - 1.05, math.pi, .74, hex_=['#c1553f', '#dfa42f', '#3f8f8c', '#2f5d80'][(row + col) % 4], leg='#4a5a66')
@@ -376,7 +378,7 @@ def classroom(C):
     K.plant(8.6, 4.8, 1.1, seed=21)
     for x in (-4.5, 0, 4.5):
         K.ceiling_panel(x, -.5, 7.5, e=170)
-    marks = dict(teacher=mark(-1.2, 4.2, 0), board=mark(1.0, 4.9, -.3), teacher_desk=mark(-4.6, 4.75, 0, .82, table=1.525),
+    marks = dict(teacher=mark(-1.2, 4.2, 0), board=mark(1.0, 4.9, -.3), teacher_desk=mark(-4.6, 4.55, 0, .82, table=1.525),
                  front_desk_left=mark(-1.6, -3.25, math.pi, .74, table=1.375), front_desk_right=mark(1.6, -3.25, math.pi, .74, table=1.375), door=mark(7.45, 4.8),
                  standing_left=mark(-1.35, 1.2), standing_right=mark(1.6, 1.2))
     return stage(marks, [(-1.3, 1.6), (1.5, 1.6), (-3.0, 2.2), (3.4, 2.2)],

@@ -163,6 +163,10 @@ A chair at a table is pulled out for them and drawn in under them. Somebody told
 somewhere else, before they reach their seat does not sit down when they get there: a new direction
 replaces whatever the last one still had planned (the rest of the route, the turn, the sit), and the
 log says so, because it usually means the lines leave too little time for the walk.
+A chair that cannot be pushed back far enough to stand at is named in the log of `sastudio film`
+and `sastudio check` with what stands behind it (`the chair at desk_2 can only be pushed back 26 cm
+of the 64 cm it needs: the cabinet stands behind it`); every chair of every set is measured that
+way in the engine's tests.
 
 **Standing and walking.** Feet come down on the real surface under the whole sole. A planted foot
 never skates or swivels: a walk ends with the feet side by side across the way they walked, a walk

@@ -219,6 +219,10 @@ def cmd_check(a) -> int:
         print("  " + C.said(c))
     if len(rep.contacts) > 60:
         print(f"  ... and {len(rep.contacts) - 60} more")
+    from .stopmotion import chair_note
+
+    for n in dict.fromkeys(n for s_ in rep.shots for n in s_.notes if chair_note(n)):
+        print("  note: " + n)
     for s_ in rep.failed:
         print(f"  {s_.label} could not be checked: {s_.error}")
     print(f"{rep.drawings} drawings checked: {len(rep.contacts)} contact(s)" + (f", {len(rep.failed)} shot(s) unchecked" if rep.failed else ""))

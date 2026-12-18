@@ -15,6 +15,10 @@
   standard input, so a project from someone else could run commands when it was rendered. Where espeak-ng is now
   comes only from `SASTUDIO_ESPEAK` or `PATH`; the offline block accepts only `engine`, and an offline `voice` must
   be an espeak-ng voice name.
+- **Every chair has room to be stood at.** A Blender test measures how far each chair at a seat mark of every set can
+  be pushed back against what a person needs to stand in front of it. It found the classroom's three chairs short (43
+  cm of 51): the teacher's desk now stands clear of the wall and the back row clear of the front row's chairs. A chair
+  short of room is named in `sastudio film` and `sastudio check` with what stands behind it (#40).
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)

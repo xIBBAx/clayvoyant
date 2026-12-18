@@ -236,6 +236,17 @@ def lap(body, sol, frac=.42):
     return fwd, z
 
 
+UNIT_CM = 50        # one set unit is half a metre
+
+
+def chair_note(where, room, need, what=()):
+    """What the film's log says of a chair that can be pushed back only `room` of the `need` units a person needs to
+    stand in front of it, and what stands behind it, so a set can be fixed without reading the code."""
+    what = list(what)
+    tail = f": the {' and the '.join(what)} {'stands' if len(what) == 1 else 'stand'} behind it" if what else ''
+    return f"the chair at {where} can only be pushed back {room * UNIT_CM:.0f} cm of the {need * UNIT_CM:.0f} cm it needs{tail}"
+
+
 def personal_space(a, b):
     """How close the centres of two standing people may come: both footprints and a hand's width between."""
     return a.footprint() + b.footprint() + .08

@@ -120,6 +120,15 @@ def require_blender(*, drawing: bool = True) -> tuple[str, bool]:
     return exe, wsl_win
 
 
+CHAIR_NOTES = ("can only be pushed back", "cannot go back far enough")   # the engine's notes about a chair short of room
+
+
+def chair_note(line: str) -> bool:
+    """A line of the engine's log that says a chair cannot be pushed back as far as a person needs: worth showing, since
+    it is fixed in the set or the blocking, not by filming again."""
+    return "the chair at " in line and any(n in line for n in CHAIR_NOTES)
+
+
 def _winpath(p: Path) -> str:
     return subprocess.run(["wslpath", "-w", str(p)], capture_output=True, text=True, check=True).stdout.strip()
 
@@ -620,6 +629,8 @@ def run_blender(job: dict, work: Path, log=print, timeout: float = 48 * 3600) ->
                     log(f"    drawing {done} of {total} ({line.split()[-1]})")
             elif line.startswith(("FILM over_shoulder", "FILM camera")):
                 log("    " + line[5:])
+            elif line.startswith("FILM ") and chair_note(line):
+                log("    warning: " + line[5:])
 
         stall = _env_number("SASTUDIO_CLAY_STALL_MINUTES", STALL_MINUTES) * 60
         try:
