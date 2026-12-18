@@ -414,12 +414,24 @@ def build(project: Project, *, language: str | None = None, scene_ids=None, pres
         with ProcessPoolExecutor(max_workers=max(1, min(jobs, len(todo)))) as ex:
             futs = {ex.submit(_render_one, tl, vis, path, preset, threads): (tl, path, stamp, key)
                     for tl, path, stamp, key in todo}
+            failed = None
             for fut in as_completed(futs):
                 tl, path, stamp, key = futs[fut]
-                fut.result()  # re-raises a scene failure; a failed scene is never skipped silently
-                stamp.write_text(key)
+                if fut.cancelled():
+                    continue
+                try:
+                    fut.result()
+                except Exception as e:      # a failed scene is never skipped silently: raised below, once the
+                    if failed is None:      # scenes already rendering are finished and kept
+                        failed = e
+                        for other in futs:
+                            other.cancel()  # those not started wait for the next run
+                    continue
+                atomic_write_text(stamp, key)
                 result.rendered.append(tl.id)
                 log(f"  rendered {tl.id} ({tl.seconds:.1f}s)")
+            if failed is not None:
+                raise failed
 
     # Sound: the dialogue, frame-exact, with the sounds of what happens, the air of each place and the music under it,
     # mixed and mastered for the whole film (sastudio.sound), and measured again in the encoded film
