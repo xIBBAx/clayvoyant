@@ -231,6 +231,7 @@ them.
 ```bash
 sastudio check my-film                    # every planned shot, posed and measured, nothing drawn
 sastudio check my-film --filmed           # the shots of the last filming
+sastudio check my-film --lang hi-IN       # timed from that language's voices, as film --lang will be
 python tools/check_contacts.py my-film    # the same, for maintainers
 ```
 

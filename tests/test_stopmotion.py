@@ -534,3 +534,25 @@ def test_the_shots_of_the_last_filming_are_found_from_a_folder_or_a_project(tmp_
         root = tmp_path
 
     assert C.filmed_jobs(Project()) == want
+
+
+@pytest.mark.skipif(not __import__("shutil").which("ffmpeg"), reason="needs FFmpeg")
+def test_check_lang_times_every_shot_from_that_language_s_voices(tmp_path, monkeypatch):
+    """`sastudio check` timed every shot from the English words, so a clean check said nothing about the Hindi film,
+    whose lines last as long as the Hindi takes: the first shot refused for a contact showed up hours into filming.
+    `check --lang` times the shots from the language's own voices, exactly as `film --lang` does. hi-Latn has the Hindi
+    voices, but its cards stay on screen as long as their Roman letters take to read, so it is checked on its own."""
+    from sastudio.render import clay
+    from sastudio.stopmotion import check as C
+
+    monkeypatch.setattr(clay, "build_rigs", lambda *a, **k: None)      # nothing is sculpted: only the timing is read
+    assert main(["init", str(tmp_path / "p"), "--template", "india"]) == 0
+    p = load_project(tmp_path / "p")
+    scene = [p.scenes[0].id]
+    by = {lang: dict(C.voiced_jobs(p, lang, scene_ids=scene, voices="offline", log=lambda *_: None))
+          for lang in ("en-IN", "hi-IN", "hi-Latn")}
+    assert by["en-IN"] and set(by["en-IN"]) == set(by["hi-IN"]) == set(by["hi-Latn"])
+    assert any(by["en-IN"][lb]["frames"] != by["hi-IN"][lb]["frames"] for lb in by["en-IN"])
+    with pytest.raises(SystemExit):
+        main(["check", str(tmp_path / "p"), "--lang", "hi-IN", "--voices", "sarvam", "--help"])
+    assert main(["check", str(tmp_path / "p"), "--lang", "fr-FR"]) != 0

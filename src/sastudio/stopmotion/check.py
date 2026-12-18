@@ -132,6 +132,52 @@ def _native(p: str) -> Path:
     return Path(p)
 
 
+def voiced_jobs(project, lang: str, scene_ids=None, preset: str = "draft", shots: str = "", voices: str | None = None,
+                log=print) -> list[tuple[str, dict]]:
+    """Jobs for every shot of the film in `lang`, timed from its voices exactly as `sastudio film --lang` times them: a
+    Hindi film's lines last as long as the Hindi takes, not the English words. The free voices are made (or reused from
+    the cache) as filming would make them; a paid voice is never called (filming would need --live for it), and
+    `voices` gives the whole cast one free voice, as `film --voices` does."""
+    import json as _json
+
+    from .. import build as B
+    from .. import direction as D
+    from .. import stopmotion as SM
+    from ..render import clay
+    from ..text.romanize import spoken_language
+
+    project.enabled_scenes(scene_ids)
+    speak = spoken_language(lang)
+    raw, _ = B.resolve_voices(project, speak, scene_ids, fallback=None, log=log, override=voices)
+    prepared = B.prepare_lines(raw, project.root / ".studio" / "work" / "lines", 2)
+    plans = {p.scene: p for p in D.plan(project)}
+    scenes = {s.id: s for s in project.scenes}
+    out = []
+    for tl in B.scene_timelines(project, lang, scene_ids, prepared):
+        scene, plan = scenes[tl.id], plans[tl.id]
+        spans = SM.spans_from_timeline(scene, tl)
+        phonemes = {}
+        for sp in spans:     # the mouths follow the sounds the voice reported, as in the film
+            meta = raw[sp.line.id].with_suffix(".json") if sp.line.id in raw else None
+            if meta is not None and meta.exists():
+                marks = _json.loads(meta.read_text("utf-8")).get("phonemes")
+                if marks:
+                    phonemes[sp.line.id] = marks
+        clay.build_rigs(project, ids=list(plan.sides), log=log)
+        part = SM.scene_job(project, scene, plan, spans, speak, phonemes)
+        by_line = {sp.line.id: sp for sp in spans}
+        cues = SM.line_cues(part)
+        for i, shot in enumerate(plan.shots):
+            if SM.is_card(shot) or not any(lid in by_line for lid in shot.lines):
+                continue
+            frames = SM.shot_frames(shot, spans, cues)
+            label = f"{plan.scene}_s{i + 1:02d}"
+            if frames and shots in label:
+                out.append((label, dict(SM.shot_job(part, shot, frames, preset), rig=str(clay.rig_dir(project)),
+                                        font=str(SM._font()))))
+    return out
+
+
 def planned_jobs(project, scene_ids=None, preset: str = "draft", shots: str = "", log=print) -> list[tuple[str, dict]]:
     """Jobs for every planned shot, timed from the words (no voices needed): what filming would pose."""
     from .. import direction as D

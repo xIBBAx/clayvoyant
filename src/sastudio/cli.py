@@ -211,6 +211,12 @@ def cmd_check(a) -> int:
     if a.filmed:
         jobs = [(lb, j) for lb, j in C.filmed_jobs(p, a.shots or "") if not lb.endswith("_silent")
                 and (not scenes or any(lb.startswith(sc + "_") for sc in scenes))]
+    elif a.lang:
+        if a.lang not in p.languages:
+            raise StudioError(f"This project has no {a.lang} text.", f"Languages: {', '.join(p.languages)}.")
+        if a.voices and a.voices not in ("kokoro", "offline", "recorded"):
+            raise StudioError(f"--voices {a.voices} is not a free provider.", "Use kokoro, recorded or offline.")
+        jobs = C.voiced_jobs(p, a.lang, scene_ids=scenes, shots=a.shots or "", voices=a.voices)
     else:
         jobs = C.planned_jobs(p, scene_ids=scenes, shots=a.shots or "")
     if not jobs:
@@ -714,6 +720,10 @@ def parser() -> argparse.ArgumentParser:
                    help="measure every Nth drawing (default: every one, as filming does; above 1, a step taken between "
                         "two measured drawings can read as a foot sliding)")
     s.add_argument("--jobs", type=int, default=2, help="Blenders at once (default 2)")
+    s.add_argument("--lang", help="time every shot from this language's voices, as `film --lang` will (free voices are "
+                                  "made or reused; nothing paid is called). Without it, shots are timed from the words")
+    s.add_argument("--voices", help="with --lang: one free voice for the whole cast (kokoro, recorded or offline), as "
+                                    "`film --voices`")
     s.set_defaults(fn=cmd_check)
 
     s = sub.add_parser("motion", help="a silent clay preview of one scene or shot, to check the direction")

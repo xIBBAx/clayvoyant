@@ -69,6 +69,10 @@
   language: every line with its speaker, each key point, the people with portraits and alt text, and where to report.
   No scripts and nothing from elsewhere; it reflows at 200% zoom, keeps 4.5:1 contrast, moves scene by scene with the
   keyboard and prints as a handout. A new workflow opens it in Chromium and runs axe on it at WCAG 2.2 AA (#25).
+- **`sastudio check --lang`.** The check timed every shot from the English words, so it said nothing about a film in
+  another language, whose lines last as long as its own takes. `check --lang hi-IN` makes (or reuses) the free voices
+  and times every shot exactly as `film --lang hi-IN` will, so a shot that would be refused shows up before filming,
+  not hours into it; `--voices` gives the whole cast one free voice, as `film --voices` does. Nothing paid is called.
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)
