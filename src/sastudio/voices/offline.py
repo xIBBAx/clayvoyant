@@ -28,8 +28,14 @@ ESPEAK_LANG = {"en": "en-us", "en-IN": "en-us", "en-GB": "en-gb", "en-US": "en-u
                "gu-IN": "gu", "pa-IN": "pa", "od-IN": "or"}
 
 
-def find_espeak(config: dict | None = None) -> str | None:
-    cfg = (config or {}).get("espeak_path") or os.environ.get("SASTUDIO_ESPEAK")
+# an espeak-ng voice name (en-us, hi, mb-en1, en-us+f3): letters, digits and - _ +, never a path or an option
+VOICE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_+-]{0,39}")
+
+
+def find_espeak() -> str | None:
+    """The espeak-ng program of this computer: SASTUDIO_ESPEAK, or espeak-ng on PATH. Never a path from a project file:
+    a project is untrusted, and the program is given the dialogue on its standard input."""
+    cfg = os.environ.get("SASTUDIO_ESPEAK")
     if cfg:
         return cfg if Path(cfg).is_file() and os.access(cfg, os.X_OK) else None
     return shutil.which("espeak-ng")
@@ -50,7 +56,7 @@ class OfflineProvider(Provider):
         want = self.config.get("engine", "auto")
         if want == "silence":
             return "silence"
-        if find_espeak(self.config):
+        if find_espeak():
             return "espeak-ng"
         if want == "espeak-ng":
             raise ProviderError("espeak-ng is not installed.", "Install it (see docs/INSTALLATION.md) or set engine: silence.")
@@ -63,6 +69,9 @@ class OfflineProvider(Provider):
                 out.append(("offline rate must be 80..400 words per minute.", None))
             elif k == "pitch" and not (isinstance(v, int) and 0 <= v <= 99):
                 out.append(("offline pitch must be 0..99.", None))
+            elif k == "voice" and not (isinstance(v, str) and VOICE_NAME.fullmatch(v)):
+                out.append((f"offline voice {v!r} is not an espeak-ng voice name.", "Use a name such as en-us, en-gb or hi "
+                            "(espeak-ng --voices lists them)."))
             elif k not in ("rate", "pitch", "voice"):
                 out.append((f"Unknown offline setting '{k}'.", "Known: rate, pitch, voice."))
         return out
@@ -81,7 +90,10 @@ class OfflineProvider(Provider):
         if f["engine"] == "silence":
             seconds = estimate_seconds(req.text, float(f["rate"]))
             return Audio(pcm_to_wav(b"\x00\x00" * int(seconds * 24000), 24000))
-        exe = find_espeak(self.config)
+        if not VOICE_NAME.fullmatch(str(f["voice"])):
+            raise ProviderError(f"offline voice {f['voice']!r} is not an espeak-ng voice name.",
+                                "Use a name such as en-us, en-gb or hi (espeak-ng --voices lists them).")
+        exe = find_espeak()
         if not exe:
             raise ProviderError("espeak-ng disappeared between planning and generating.")
         # Arguments are passed as a list (no shell); the text goes through stdin, never argv,

@@ -1448,7 +1448,14 @@
               "type": "object"
             },
             "offline": {
-              "type": "object"
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "engine": {
+                  "enum": ["auto", "espeak-ng", "silence"],
+                  "description": "where espeak-ng is comes from this computer (SASTUDIO_ESPEAK or PATH), never from a project"
+                }
+              }
             },
             "kokoro": {
               "type": "object",
