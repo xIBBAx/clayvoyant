@@ -47,6 +47,35 @@ def test_clay_render_fails_before_any_voice_or_output_work(project_dir, no_engin
     assert not (project_dir / ".studio").exists()
 
 
+def test_clay_film_with_a_blender_that_cannot_draw_fails_before_any_voice_or_output_work(project_dir, monkeypatch):
+    from sastudio import stopmotion as SM
+
+    from .test_stopmotion import _blender_answers
+
+    monkeypatch.setattr(clay, "engine_included", lambda: True)
+    _blender_answers(monkeypatch, denoiser=False)
+    with pytest.raises(ToolMissing, match="OpenImageDenoise"):
+        build_mod.build(load_project(project_dir), renderer="clay", fallback="offline", log=lambda _m: None)
+    assert not (project_dir / "build").exists()
+    assert not (project_dir / ".studio").exists()
+    assert SM._PROBED      # it was Blender that was asked, not a guess from its name
+
+
+def test_doctor_says_when_blender_cannot_draw_clay_films(monkeypatch):
+    from .test_stopmotion import _blender_answers
+
+    monkeypatch.setattr(clay, "engine_included", lambda: True)
+    _blender_answers(monkeypatch, denoiser=False)
+    b = next(c for c in doctor.run_checks() if c.name.startswith("Blender"))
+    assert b.status == "warn" and "OpenImageDenoise" in b.detail and "blender.org" in b.fix
+    _blender_answers(monkeypatch, version=(4, 0, 2))
+    b = next(c for c in doctor.run_checks() if c.name.startswith("Blender"))
+    assert b.status == "warn" and b.detail == "4.0.2" and "4.2" in b.fix
+    _blender_answers(monkeypatch)
+    b = next(c for c in doctor.run_checks() if c.name.startswith("Blender"))
+    assert b.status == "ok" and b.detail.startswith("5.2.2")
+
+
 def test_validate_flags_clay_only_when_engine_is_absent(tmp_path, monkeypatch):
     root = _with_clay_renderer(write_project(tmp_path / "p"))
     monkeypatch.setattr(clay, "engine_included", lambda: False)

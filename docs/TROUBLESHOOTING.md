@@ -46,6 +46,12 @@ denoiser, even if their version is new enough. Install Blender from [blender.org
 and set `SASTUDIO_BLENDER` to that executable if the system Blender is still on your PATH.
 Setting `SASTUDIO_CLAY_DEVICE=CPU` alone does not add the missing denoiser.
 
+**`Blender 4.0.2 (/usr/bin/blender) is older than 4.2` or `... was built without OpenImageDenoise`**
+
+`sastudio film`, `motion`, `check` and `clay portraits` ask Blender for its version and its denoiser before
+any other work, and `sastudio doctor` shows the same answer. The fix is the one above: Blender from
+blender.org, named in `SASTUDIO_BLENDER`.
+
 **`Sculpting clay characters needs numpy, scipy and scikit-image.`**
 `pip install "clayvoyant[clay]"` (from a clone: `pip install -e ".[clay]"`).
 

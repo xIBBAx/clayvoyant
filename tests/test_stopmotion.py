@@ -172,6 +172,75 @@ def test_missing_blender_says_how_to_fix_it(monkeypatch):
     assert "SASTUDIO_BLENDER" in e.value.hint and "blender.org" in e.value.hint
 
 
+def _blender_answers(monkeypatch, version=(5, 2, 2), denoiser=True, cycles=True, fails=False):
+    """A Blender that answers the probe as a given build would; returns the list of the commands it was asked."""
+    import subprocess
+
+    asked = []
+    real_run = subprocess.run
+
+    def run(cmd, **kw):
+        if "--python-expr" not in cmd:
+            return real_run(cmd, **kw)      # FFmpeg and the rest, as they are
+        asked.append(cmd)
+        if fails:
+            raise OSError("cannot start")
+        shown = ".".join(map(str, version))
+        probe = json.dumps({"version": list(version), "cycles": cycles, "denoiser": denoiser})
+        out = f"Blender {shown}\nSASTUDIO probe {probe}\n"
+        return subprocess.CompletedProcess(cmd, 0, out, "")
+
+    monkeypatch.setattr(SM, "find_blender", lambda: ("/opt/some-blender/blender", False))
+    monkeypatch.setattr(SM.subprocess, "run", run)
+    monkeypatch.setattr(SM, "_PROBED", {})
+    return asked
+
+
+def test_a_blender_without_the_denoiser_is_refused_before_it_draws(monkeypatch):
+    """Some Linux distributions build Blender without OpenImageDenoise. Every drawing then failed, one shot after
+    another, after the voices and the characters were made; now the film stops first and says which Blender to get."""
+    _blender_answers(monkeypatch, denoiser=False)
+    with pytest.raises(ToolMissing) as e:
+        SM.require_blender(drawing=True)
+    assert "OpenImageDenoise" in e.value.message and "/opt/some-blender/blender" in e.value.message
+    assert "blender.org" in e.value.hint and "SASTUDIO_BLENDER" in e.value.hint
+    assert SM.require_blender(drawing=False)[0] == "/opt/some-blender/blender"   # `check` draws nothing
+
+
+@pytest.mark.parametrize("version", [(3, 0, 1), (4, 0, 2), (4, 1, 1)])
+def test_a_blender_older_than_4_2_is_refused_with_its_version(monkeypatch, version):
+    _blender_answers(monkeypatch, version=version)
+    with pytest.raises(ToolMissing) as e:
+        SM.require_blender(drawing=False)
+    assert ".".join(map(str, version)) in e.value.message and "4.2" in e.value.message
+
+
+def test_a_blender_without_cycles_is_refused(monkeypatch):
+    _blender_answers(monkeypatch, cycles=False, denoiser=False)
+    with pytest.raises(ToolMissing, match="without Cycles"):
+        SM.require_blender(drawing=False)
+
+
+def test_blender_is_asked_once_and_a_blender_that_cannot_answer_is_not_refused(monkeypatch):
+    asked = _blender_answers(monkeypatch)
+    assert SM.require_blender()[0] == SM.require_blender()[0] == "/opt/some-blender/blender"
+    assert len(asked) == 1
+    assert asked[0][:3] == ["/opt/some-blender/blender", "-b", "--factory-startup"]   # an argument list, no shell
+    _blender_answers(monkeypatch, fails=True)
+    assert SM.require_blender()[0] == "/opt/some-blender/blender"    # Blender's own error will say more than a guess
+
+
+@pytest.mark.blender
+def test_the_installed_blender_answers_the_probe():
+    try:
+        exe = SM.find_blender()[0]
+    except ToolMissing:
+        pytest.skip("Blender is not installed")
+    info = SM.blender_probe(exe)
+    assert info is not None and tuple(info["version"][:2]) >= SM.MIN_BLENDER
+    assert info["cycles"] is True and isinstance(info["denoiser"], bool)
+
+
 def test_engine_scripts_compile_and_are_all_listed(tmp_path):
     files = sorted(p.relative_to(ENGINE).as_posix() for p in ENGINE.rglob("*.py") if p.name != "__init__.py")
     assert set(files) == set(clay.ENGINE_FILES)

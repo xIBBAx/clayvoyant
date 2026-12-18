@@ -61,6 +61,64 @@ def find_blender() -> tuple[str, bool]:
     return exe, exe.lower().endswith(".exe") and os.name != "nt"
 
 
+MIN_BLENDER = (4, 2)
+# Asked of Blender itself: its version, and whether this build has Cycles and the OpenImageDenoise denoiser the engine
+# draws with. Some Linux distributions build Blender without that denoiser; then every drawing fails, so say it first.
+_PROBE = ("import bpy, json, importlib.util as u; c = u.find_spec('_cycles') is not None; "
+          "d = c and bool(getattr(__import__('_cycles'), 'with_openimagedenoise', False)); "
+          "print('SASTUDIO probe ' + json.dumps({'version': list(bpy.app.version), 'cycles': c, 'denoiser': d}))")
+_PROBED: dict[tuple, dict | None] = {}
+
+
+def blender_probe(exe: str) -> dict | None:
+    """{'version': [5, 2, 2], 'cycles': True, 'denoiser': True} for this Blender, or None if it could not be asked.
+    Asked once per program (and again if the file changes): Blender starts in about a second to answer."""
+    try:
+        st = os.stat(exe)
+        key = (exe, st.st_mtime_ns, st.st_size)
+    except OSError:
+        key = (exe, 0, 0)
+    if key not in _PROBED:
+        info = None
+        try:
+            r = subprocess.run([exe, "-b", "--factory-startup", "--python-expr", _PROBE], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=180, check=False)
+            for line in (r.stdout or "").splitlines():
+                if line.startswith("SASTUDIO probe "):
+                    got = json.loads(line[len("SASTUDIO probe "):])
+                    if isinstance(got, dict) and isinstance(got.get("version"), list):
+                        info = got
+        except (OSError, subprocess.TimeoutExpired, ValueError):
+            info = None
+        _PROBED[key] = info
+    return _PROBED[key]
+
+
+def require_blender(*, drawing: bool = True) -> tuple[str, bool]:
+    """find_blender(), and refuse a Blender the engine cannot film with before any work is done: older than 4.2,
+    without Cycles, or (when it will draw) without the denoiser. If Blender cannot be asked, carry on: its own error
+    will say more than a guess."""
+    exe, wsl_win = find_blender()
+    info = blender_probe(exe)
+    if info is None:
+        return exe, wsl_win
+    version = tuple(int(v) for v in info["version"][:3] if isinstance(v, int))
+    shown = ".".join(str(v) for v in version) or "unknown"
+    if version[:2] < MIN_BLENDER:
+        raise ToolMissing(f"Blender {shown} ({exe}) is older than {MIN_BLENDER[0]}.{MIN_BLENDER[1]}, which the clay engine needs.",
+                          "Install Blender 4.2 or newer from blender.org (5.2 LTS is what it is tested with), and set "
+                          "SASTUDIO_BLENDER to it if an older Blender is still on PATH.")
+    if not info.get("cycles"):
+        raise ToolMissing(f"Blender {shown} ({exe}) was built without Cycles, which the clay engine films with.",
+                          "Install Blender from blender.org and set SASTUDIO_BLENDER to that executable.")
+    if drawing and not info.get("denoiser"):
+        raise ToolMissing(f"Blender {shown} ({exe}) was built without OpenImageDenoise, and the clay engine draws "
+                          "every drawing with it.",
+                          "Install Blender from blender.org (its builds include the denoiser) and set SASTUDIO_BLENDER "
+                          "to that executable. SASTUDIO_CLAY_DEVICE=CPU does not add the missing denoiser.")
+    return exe, wsl_win
+
+
 def _winpath(p: Path) -> str:
     return subprocess.run(["wslpath", "-w", str(p)], capture_output=True, text=True, check=True).stdout.strip()
 
@@ -777,6 +835,7 @@ def render_portrait(project, cid: str, *, samples: int = 48, log=print, force: b
     target = project.root / rel
     if target.exists() and not force:
         return target
+    require_blender(drawing=True)
     clay.build_rigs(project, ids=[cid], log=log)
     entry = dict(_cast_entry(project, cid), pos=[0, 0], face=0.14, feeling=feeling)
     work = project.root / ".studio" / "work" / "portraits" / cid
@@ -847,6 +906,7 @@ def _encode(folder_frames: list[Path], out: Path) -> None:
 def render_shot(project, scene_id: str, shot_index: int, preset: str, out: Path, log=print) -> Path:
     """Film one planned shot without voices (timed from the words) and encode it: a quick look at the direction."""
     plan, scene = _plan_for(project, scene_id)
+    require_blender(drawing=True)
     if not 0 <= shot_index < len(plan.shots):
         raise ConfigError(f"Scene {scene_id} has {len(plan.shots)} shots.", "See them with `sastudio direct`.")
     shot = plan.shots[shot_index]
@@ -865,6 +925,7 @@ def render_shot(project, scene_id: str, shot_index: int, preset: str, out: Path,
 def render_scene(project, scene_id: str, preset: str, out: Path, log=print) -> Path:
     """Film every shot of a scene without voices and join them: a silent preview of the direction."""
     plan, scene = _plan_for(project, scene_id)
+    require_blender(drawing=True)
     spans = spans_estimated(project, scene)
     clay.build_rigs(project, ids=list(plan.sides), log=log)
     part = scene_job(project, scene, plan, spans)
