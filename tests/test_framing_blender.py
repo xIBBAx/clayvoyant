@@ -101,4 +101,5 @@ def test_an_over_the_shoulder_is_framed_by_the_near_head_not_filled_by_it(tmp_pa
         share = r.camera["share"]
         assert .1 < share[near] <= 1 / 3 + .005, (label, share)       # it still frames the shot
         assert share[speaker] > 0 and r.camera["clear"], (label, r.camera)
+        assert r.camera["hidden"][speaker] < .35, (label, r.camera["hidden"])    # no more than before the move
         assert any("over_shoulder" in n and "to 3" in n for n in r.notes), (label, r.notes)

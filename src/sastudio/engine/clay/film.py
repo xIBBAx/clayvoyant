@@ -2500,6 +2500,20 @@ def head_share(pos, aim, head, rw=.42, rh=.5):
     return max(0.0, min(1.0, cx + w) - max(-1.0, cx - w)) / 2
 
 
+def face_cover(pos, aim, near, face, rw=.42, fw=.3):
+    """How much of a face's width (half-width .3, as `in_the_way` counts a face) a nearer head (half-width .42) hides,
+    seen through the lens from pos looking at aim."""
+    fwd = (aim - pos).normalized()
+    right = fwd.cross(V((0, 0, 1))).normalized()
+    rn, rf = near - pos, face - pos
+    dn, df = rn.dot(fwd), rf.dot(fwd)
+    if dn <= .05 or df <= .05 or dn >= df:
+        return 0.0
+    cn, wn = rn.dot(right) / dn, rw / dn
+    cf, wf = rf.dot(right) / df, fw / df
+    return max(0.0, min(cn + wn, cf + wf) - max(cn - wn, cf - wf)) / (2 * wf)
+
+
 def lens_clear(p, aim, room=.35):
     """Nothing of the set stands between the lens and what it looks at, or within `room` of the lens: that close, out
     of focus, a wall or a lamp is a haze over half the picture."""
@@ -2544,19 +2558,21 @@ def frame_shot(shot=None, only=None):
             return p_
         # the near head frames the shot, it does not fill it: measured through the real lens, the camera moves back,
         # out to the side, or both, by the least that brings it to a third of the frame's width, only to places where
-        # nothing of the set is in front of the lens or beside it, never past the side walls; where no such place is
-        # far enough, the lens is a little wider (not under 35 mm) (#43)
+        # nothing of the set is in front of the lens or beside it and the near head hides no more of the speaker's face
+        # than before, never past the side walls; where no such place is far enough, the lens is a little wider (not
+        # under 35 mm) (#43)
         back, out = 2.7, 1.0
         pos = ots_at(back, out)
         share0 = share = head_share(pos, aim, ls)
         moved = ''
         if share > NEAR_HEAD_MAX:
             half = (C.get('_half') or 9.5) - .5 if not STG['outdoor'] else 14
+            hidden = face_cover(pos, aim, ls, sp)      # the speaker's face is never hidden more than it was
             best = None
             for k in range(1, 15):
                 for b_, o_ in ((back + .2 * k, out + .1 * k), (back, out + .15 * k), (back + .2 * k, out)):
                     q = ots_at(b_, o_)
-                    if abs(q.x) >= half or not lens_clear(q, aim):
+                    if abs(q.x) >= half or not lens_clear(q, aim) or face_cover(q, aim, ls, sp) > hidden + 1e-6:
                         continue
                     sh = head_share(q, aim, ls)
                     if best is None or sh < best[0] - 1e-6:
@@ -2916,7 +2932,10 @@ if MODE == 'check':
                                       heads={n: list(a.P.head_world) for n, a in PERF.actors.items() if a.P.vis},
                                       share={n: round(head_share(POS0, AIM0, a.P.head_world), 4)
                                              for n, a in PERF.actors.items() if a.P.vis},
-                                      lens=round(cam_data.lens, 2), clear=lens_clear(POS0, AIM0))), flush=True)
+                                      lens=round(cam_data.lens, 2), clear=lens_clear(POS0, AIM0),
+                                      hidden={n: round(face_cover(POS0, AIM0, PERF.actors[m].P.head_world, a.P.head_world), 4)
+                                              for n, a in PERF.actors.items() for m in (CAM.get('who') or [])[1:2]
+                                              if a.P.vis and m in PERF.actors and m != n})), flush=True)
     for c in dressing_contacts():
         print('CONTACT ' + json.dumps(c), flush=True)
     every = max(1, int(JOB.get('check_every', 1)))
