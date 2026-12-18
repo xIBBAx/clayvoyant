@@ -47,6 +47,9 @@
 - **A misspelt scene id is said plainly.** `--scenes nosuch` rendered nothing and ended in `Joining scenes failed:
   [concat] No files to concat`; `render`, `film`, `share`, `check`, `direct` and `validate` now refuse it before any
   work and list the scene ids (#66).
+- **A failed scene keeps the others.** The first scene that failed to render raised before the stamps of the scenes
+  rendered beside it were written, so they were rendered again next time. They are kept now, the scenes not yet
+  started are not begun, and the failure is still raised (#65).
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)

@@ -199,3 +199,30 @@ def test_a_misspelt_scene_id_is_refused_before_any_work(project_dir, capsys):
         assert main([cmd, str(project_dir), "--scenes", "nosuch"]) == ConfigError.exit_code, cmd
         assert "No scene with id 'nosuch'" in capsys.readouterr().err, cmd
     assert not (project_dir / "build").exists() and not (project_dir / ".studio" / "work").exists()
+@pytest.mark.skipif(not HAS_FFMPEG, reason="needs FFmpeg")
+def test_a_failed_scene_keeps_the_scenes_that_finished(project_dir, monkeypatch):
+    """The first scene that failed raised before the others' stamps were written, so a scene rendered in the same
+    run was rendered again next time, though its video was there (#65)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from sastudio import build as B
+    from sastudio.errors import RenderError
+
+    real = B._render_one
+    finished = []
+
+    def one_fails(tl, *a, **k):
+        if tl.id == "one":
+            raise RenderError("the scene could not be drawn")
+        out = real(tl, *a, **k)
+        finished.append(tl.id)
+        return out
+
+    monkeypatch.setattr(B, "ProcessPoolExecutor", ThreadPoolExecutor)     # the same pool, in threads that see the patch
+    monkeypatch.setattr(B, "_render_one", one_fails)
+    with pytest.raises(RenderError, match="could not be drawn"):
+        B.build(load_project(project_dir), preset="draft", jobs=2, log=lambda m: None)
+    monkeypatch.setattr(B, "_render_one", real)
+    res = B.build(load_project(project_dir), preset="draft", jobs=2, log=lambda m: None)
+    assert finished and set(finished) <= set(res.reused), (finished, res.reused)    # nothing finished is drawn again
+    assert "one" in res.rendered
