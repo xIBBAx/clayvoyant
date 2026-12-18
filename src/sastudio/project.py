@@ -270,7 +270,13 @@ class Project:
         return out
 
     def enabled_scenes(self, only: Iterable[str] | None = None) -> list[Scene]:
+        """The scenes to make: the enabled ones, or exactly those named (`--scenes`). A name that is no scene of the
+        project is refused here, before any work, instead of ending in an empty film."""
         wanted = set(only) if only else None
+        unknown = sorted(wanted - {s.id for s in self.scenes}) if wanted else []
+        if unknown:
+            raise ConfigError(f"No scene with id {', '.join(repr(u) for u in unknown)} in this project.",
+                              f"Scene ids: {', '.join(s.id for s in self.scenes)}")
         out = []
         for s in self.scenes:
             if wanted is not None:

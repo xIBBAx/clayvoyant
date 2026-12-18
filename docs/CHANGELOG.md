@@ -44,6 +44,9 @@
 - **A voice run that ended without tidying up no longer blocks the project for six hours.** Its lock is taken over at
   once when the process that left it is gone from this computer (asked safely on Windows too), and a build whose
   voices are all made takes no lock at all.
+- **A misspelt scene id is said plainly.** `--scenes nosuch` rendered nothing and ended in `Joining scenes failed:
+  [concat] No files to concat`; `render`, `film`, `share`, `check`, `direct` and `validate` now refuse it before any
+  work and list the scene ids (#66).
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)

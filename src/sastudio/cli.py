@@ -150,7 +150,7 @@ def cmd_direct(a) -> int:
         return 2
     plans = direction.plan(p)
     if a.scenes:
-        keep = set(_scenes(a.scenes))
+        keep = {sc.id for sc in p.enabled_scenes(_scenes(a.scenes))}     # a name that is no scene is refused
         plans = [x for x in plans if x.scene in keep]
     if a.json:
         from dataclasses import asdict
