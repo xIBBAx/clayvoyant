@@ -28,6 +28,11 @@
 - **A folder with an apostrophe in its name works.** Scenes were joined, the phone film laid out and silent previews
   encoded through FFmpeg lists that did not escape a quote in a path, so a project under `C:\Users\D'Souza` (or any
   folder like `Bob's films`) rendered every scene and then failed with `Impossible to open`.
+- **A take made again reaches the film, and a take cut short is never used.** The cleaned copy of each voice take was
+  named only by the take's cache key and reused whenever a file was there: a broken take deleted and generated again
+  (as the troubleshooting guide says) kept its old copy in the film, and Ctrl+C while a take was cleaned left a copy
+  cut short that every later build used. The copy is now named by what the take holds and moved into place only when
+  it is finished. Scenes made with cards render once more after the update.
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)

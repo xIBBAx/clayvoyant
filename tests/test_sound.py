@@ -470,3 +470,62 @@ def test_a_spoken_take_is_trimmed_and_levelled_through_a_24_bit_step(tmp_path):
     assert not info["silent"] and info["lufs"] is not None
     ch, width, rate, seconds = wav_info(out)
     assert (ch, width, rate) == (1, 2, R) and 1.8 < seconds < 2.3      # the half seconds of silence either side trimmed
+
+
+def _take(path: Path, seconds: float) -> Path:
+    x = speechy(seconds, on=seconds, off=.1, level_db=-24)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(R)
+        w.writeframes((x * 32767).astype("<i2").tobytes())
+    return path
+
+
+@pytest.mark.skipif(not HAS_FFMPEG, reason="needs FFmpeg")
+def test_a_take_generated_again_reaches_the_film(tmp_path):
+    """The cleaned copy of a take was named only by the take's cache key and reused whenever it existed. A broken take
+    deleted and generated again, as TROUBLESHOOTING says, keeps its key: the film went on using the old copy (a 310 s
+    take stayed 310 s), and a new paid take never reached the film."""
+    from sastudio.audio.ffmpeg import wav_info
+    from sastudio.build import prepare_lines
+
+    (tmp_path / "cache").mkdir()
+    take = _take(tmp_path / "cache" / "fd_01.abc123.wav", 1.0)
+    first = prepare_lines({"fd_01": take}, tmp_path / "lines", 1)["fd_01"]
+    assert 0.8 < wav_info(first)[3] < 1.3
+    _take(take, 3.0)                                   # the same cache file, made again
+    again = prepare_lines({"fd_01": take}, tmp_path / "lines", 1)["fd_01"]
+    assert again != first and 2.7 < wav_info(again)[3] < 3.3
+    assert prepare_lines({"fd_01": take}, tmp_path / "lines", 1)["fd_01"] == again      # and made once
+
+
+@pytest.mark.skipif(not HAS_FFMPEG, reason="needs FFmpeg")
+@pytest.mark.parametrize("silent", [False, True])
+def test_a_take_stopped_half_way_through_cleaning_is_never_used(tmp_path, monkeypatch, silent):
+    """FFmpeg wrote the cleaned take straight to its final name, and the film trusted any file there: Ctrl+C during
+    the last step left a 3 s copy of a 900 s take that every later build used. It is written beside it and moved into
+    place whole now."""
+    from sastudio.audio import ffmpeg as ff
+
+    take = _take(tmp_path / "take.wav", 2.0)
+    if silent:
+        with wave.open(str(take), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(R)
+            w.writeframes(b"\x00\x00" * R * 2)
+    real = ff.run
+
+    def stopped(args, **kw):
+        out = Path(args[-1])
+        if out.suffix == ".wav" and ".trim" not in out.name:     # the step that writes the cleaned take
+            out.write_bytes(b"RIFF half a take")
+            raise KeyboardInterrupt
+        return real(args, **kw)
+
+    monkeypatch.setattr(ff, "run", stopped)
+    dst = tmp_path / "lines" / "take.p1.wav"
+    with pytest.raises(KeyboardInterrupt):
+        ff.prepare_line(take, dst)
+    assert not dst.exists() and list((tmp_path / "lines").iterdir()) == []

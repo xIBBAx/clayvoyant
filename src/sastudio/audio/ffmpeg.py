@@ -156,7 +156,18 @@ def prepare_line(src: Path, dst: Path, *, target_lufs: float = -18.0, peak_ceili
     `peak_ceiling`. Silent placeholder audio is only resampled.
     """
     dst.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dst.with_name(dst.stem + ".trim.wav")
+    # written beside it and moved into place whole: a copy cut short (Ctrl+C, a crash) is never taken for a finished one
+    part = dst.with_name(dst.stem + ".part.wav")
+    try:
+        info = _prepare(src, dst.with_name(dst.stem + ".trim.wav"), part, target_lufs, peak_ceiling)
+        os.replace(part, dst)
+    finally:
+        part.unlink(missing_ok=True)
+        dst.with_name(dst.stem + ".trim.wav").unlink(missing_ok=True)
+    return info
+
+
+def _prepare(src: Path, tmp: Path, dst: Path, target_lufs: float, peak_ceiling: float) -> dict:
     if is_silent(src):
         run([ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-y", "-i", str(src), "-ac", "1", "-ar", str(RATE),
              "-c:a", "pcm_s16le", str(dst)])
@@ -177,7 +188,6 @@ def prepare_line(src: Path, dst: Path, *, target_lufs: float = -18.0, peak_ceili
             gain = min(gain, peak_ceiling - peak)
     run([ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-y", "-i", str(tmp), "-af", f"volume={gain:.2f}dB",
          "-c:a", "pcm_s16le", str(dst)])
-    tmp.unlink(missing_ok=True)
     return {"gain_db": round(gain, 2), "lufs": lufs, "peak": peak, "silent": False}
 
 
