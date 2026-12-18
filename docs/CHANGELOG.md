@@ -50,6 +50,11 @@
 - **A failed scene keeps the others.** The first scene that failed to render raised before the stamps of the scenes
   rendered beside it were written, so they were rendered again next time. They are kept now, the scenes not yet
   started are not begun, and the failure is still raised (#65).
+- **What programs say is read as UTF-8 on every system, and `doctor PROJECT` checks the project's voices.** Output
+  from FFmpeg, ffprobe and the sculptor was decoded with the system code page (cp1252 on most Windows computers), so a
+  Devanagari folder name could end the check of a stored scene in a traceback. `sastudio doctor PROJECT` now checks
+  the free voices the characters use (kokoro-onnx and its model, espeak-ng when asked for), where it used to pass
+  everything and leave the render to fail on its first line (#69).
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)

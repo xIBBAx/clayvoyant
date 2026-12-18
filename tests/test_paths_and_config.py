@@ -340,3 +340,24 @@ def test_an_image_over_40_megapixels_is_refused_before_it_is_decoded(tmp_path):
     ok = tmp_path / "ok.webp"
     Image.new("RGB", (64, 32), "red").save(ok)
     assert load_image(ok).size == (64, 32)
+
+
+def test_every_program_s_output_is_read_as_utf_8():
+    """`subprocess.run(..., text=True)` decodes with the system code page: cp1252 on most Windows computers, which
+    cannot read every byte FFmpeg writes for a Devanagari folder name, and the check of a damaged scene video showed
+    a traceback instead (#69). Every call that reads a program's output as text names UTF-8."""
+    import ast
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[1] / "src" / "sastudio"
+    loose = []
+    for f in src.rglob("*.py"):
+        if "engine" in f.relative_to(src).parts:
+            continue                       # runs inside Blender's own Python
+        for node in ast.walk(ast.parse(f.read_text("utf-8"))):
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", None) in ("run", "Popen", "check_output"):
+                kw = {k.arg: k.value for k in node.keywords}
+                text = any(isinstance(kw.get(k), ast.Constant) and kw[k].value is True for k in ("text", "universal_newlines"))
+                if text and "encoding" not in kw:
+                    loose.append(f"{f.relative_to(src)}:{node.lineno}")
+    assert not loose, loose
