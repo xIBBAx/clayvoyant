@@ -1343,7 +1343,7 @@ def wait_for_walkers(a, f, dest, speed=None, m=None, step=6, most=48):
         return f
     for b in others:
         b.finish()
-    f0 = f
+    f0, last = f, None
     while f - f0 <= most:
         here = a.locate(f)[0]
         pts = [(here[0], here[1])] + route_to(a, f, dest, m)
