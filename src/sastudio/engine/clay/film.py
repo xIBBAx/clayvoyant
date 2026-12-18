@@ -2478,6 +2478,39 @@ def fit(pos, aim, heads, margin=.84):
     return pos
 
 
+NEAR_HEAD_MAX = 1 / 3      # an over-the-shoulder's near head frames the shot: at most this share of the frame's width (#43)
+
+
+def head_share(pos, aim, head, rw=.42, rh=.5):
+    """How much of the frame's width a head spans, seen through the real lens from pos looking at aim (its half-width
+    .42 and half-height .5 about its middle, as `fit` measures heads), cut off at the frame's edges; 0 when it is out of
+    the frame above or below."""
+    fwd = (aim - pos).normalized()
+    right = fwd.cross(V((0, 0, 1))).normalized()
+    up = right.cross(fwd)
+    r = head - pos
+    depth = r.dot(fwd)
+    if depth <= .05:
+        return 0.0
+    tx, ty = math.tan(hfov() / 2), math.tan(vfov() / 2)
+    cx, cy = r.dot(right) / depth / tx, r.dot(up) / depth / ty
+    w, h = rw / depth / tx, rh / depth / ty
+    if cy - h >= 1 or cy + h <= -1:
+        return 0.0
+    return max(0.0, min(1.0, cx + w) - max(-1.0, cx - w)) / 2
+
+
+def lens_clear(p, aim, room=.35):
+    """Nothing of the set stands between the lens and what it looks at, or within `room` of the lens: that close, out
+    of focus, a wall or a lamp is a haze over half the picture."""
+    if SOLID is None:
+        return True
+    d = aim - p
+    if SOLID.ray_cast(p, d.normalized(), d.length)[0] is not None:
+        return False
+    return SOLID.find_nearest(p, room)[0] is None
+
+
 def frame_shot(shot=None, only=None):
     """Where the camera stands at the start of the shot and what it looks at, from the people as they really are."""
     shot = shot or CAM.get('shot', 'medium')
@@ -2503,8 +2536,44 @@ def frame_shot(shot=None, only=None):
         n = d.length or 1
         d /= n
         side = V((-d.y, d.x, 0)) * (1 if ls.x > sp.x else -1)
-        pos = ls - d * 2.7 + side * 1.0 + V((0, 0, .34))     # behind and well to the side: the near head frames the shot, it does not fill it
-        pos.y = min(pos.y, min(sp.y, ls.y) - 1.2) if abs(d.y) < .5 else pos.y
+        aim = V((sp.x, sp.y, sp.z - .1))
+
+        def ots_at(back, out):
+            p_ = ls - d * back + side * out + V((0, 0, .34))     # behind and well to the side
+            p_.y = min(p_.y, min(sp.y, ls.y) - 1.2) if abs(d.y) < .5 else p_.y
+            return p_
+        # the near head frames the shot, it does not fill it: measured through the real lens, the camera moves back,
+        # out to the side, or both, by the least that brings it to a third of the frame's width, only to places where
+        # nothing of the set is in front of the lens or beside it, never past the side walls; where no such place is
+        # far enough, the lens is a little wider (not under 35 mm) (#43)
+        back, out = 2.7, 1.0
+        pos = ots_at(back, out)
+        share0 = share = head_share(pos, aim, ls)
+        moved = ''
+        if share > NEAR_HEAD_MAX:
+            half = (C.get('_half') or 9.5) - .5 if not STG['outdoor'] else 14
+            best = None
+            for k in range(1, 15):
+                for b_, o_ in ((back + .2 * k, out + .1 * k), (back, out + .15 * k), (back + .2 * k, out)):
+                    q = ots_at(b_, o_)
+                    if abs(q.x) >= half or not lens_clear(q, aim):
+                        continue
+                    sh = head_share(q, aim, ls)
+                    if best is None or sh < best[0] - 1e-6:
+                        best = (sh, q, b_, o_)
+                if best is not None and best[0] <= NEAR_HEAD_MAX:
+                    break
+            if best is not None and best[0] < share - 1e-6:
+                share, pos = best[0], best[1]
+                moved = f'the camera moved back {(best[2] - back) * 50:.0f} cm and out {(best[3] - out) * 50:.0f} cm'
+            if share > NEAR_HEAD_MAX and cam_data.lens > 35:
+                lens0 = cam_data.lens
+                cam_data.lens = max(35.0, lens0 * NEAR_HEAD_MAX / share)
+                share = head_share(pos, aim, ls)
+                moved += (' and ' if moved else '') + f'the lens widened from {lens0:.0f} to {cam_data.lens:.0f} mm'
+        if moved:
+            print(f"FILM over_shoulder: {who[1]}'s head took {share0:.0%} of the frame's width; {moved}, to {share:.0%}",
+                  flush=True)
         # The point of the shot is the speaker's face. People are played towards the open front of the set, so when the
         # listener stands upstage of the speaker this camera would sit behind the listener looking out at the open side
         # of the set, and see the back of the speaker's head. Then the pair is filmed as a two-shot from the front.
@@ -2513,7 +2582,7 @@ def frame_shot(shot=None, only=None):
             fb = CAM.get('fallback') or 'two_shot'
             print(f'FILM over_shoulder would see {who[0]} from behind: filmed as a {fb.replace("_", "-")}', flush=True)
             return frame_shot(fb, only=[who[0]] if fb != 'two_shot' else None)
-        return pos, V((sp.x, sp.y, sp.z - .1)), who[0]
+        return pos, aim, who[0]
     # stand on the side the subject is turned towards, for a three-quarter view of the face
     yaw = sum(wrapped(PERF.actors[w].last_yaw or 0) for w in who) / len(who)
     ang = clamp(yaw * (.8 if len(who) == 1 else .3), -.6, .6)
@@ -2844,7 +2913,10 @@ if MODE == 'check':
     # where the camera stands as the shot starts, which face it is for and which way that face is turned, and every
     # visible head (for the engine's own tests)
     print('CAMERA ' + json.dumps(dict(pos=list(POS0), aim=list(AIM0), focus=FOCUS, facing=list(facing(FOCUS)) if FOCUS else None,
-                                      heads={n: list(a.P.head_world) for n, a in PERF.actors.items() if a.P.vis})), flush=True)
+                                      heads={n: list(a.P.head_world) for n, a in PERF.actors.items() if a.P.vis},
+                                      share={n: round(head_share(POS0, AIM0, a.P.head_world), 4)
+                                             for n, a in PERF.actors.items() if a.P.vis},
+                                      lens=round(cam_data.lens, 2), clear=lens_clear(POS0, AIM0))), flush=True)
     for c in dressing_contacts():
         print('CONTACT ' + json.dumps(c), flush=True)
     every = max(1, int(JOB.get('check_every', 1)))

@@ -75,3 +75,30 @@ def test_a_shot_on_one_person_sees_their_face_past_everyone_else(tmp_path):
     to_cam = [cam["pos"][i] - cam["heads"]["kofi"][i] for i in (0, 1)]
     n = math.hypot(*to_cam)
     assert (to_cam[0] * cam["facing"][0] + to_cam[1] * cam["facing"][1]) / n > .3, cam
+
+
+def test_an_over_the_shoulder_is_framed_by_the_near_head_not_filled_by_it(tmp_path):
+    """In Nineteen Thirty's two over-the-shoulders (Ira and Gopal at the table) the near head, seen from behind, spanned
+    41% of the frame's width as the shot began. The camera now moves (back, out to the side, or both) until it spans a
+    third at most, only to a place with nothing of the set in front of the lens or beside it: stepping straight back
+    there put the lens against the room and drew a haze across Ira's face (#43)."""
+    pytest.importorskip("skimage", reason="needs the clay extra: pip install -e '.[clay]'")
+    _blender()
+    from sastudio.project import load_project
+    from sastudio.render import clay
+    from sastudio.stopmotion import check as C
+
+    if not clay.engine_included():
+        pytest.skip("the clay engine is not in this installation")
+    shutil.copytree(ROOT / "examples" / "nineteen-thirty", tmp_path / "n30", ignore=shutil.ignore_patterns(".studio", "build"))
+    jobs = [(lb, j) for lb, j in C.planned_jobs(load_project(tmp_path / "n30"), log=lambda *_: None)
+            if j["camera"]["shot"] == "over_shoulder"]
+    assert len(jobs) >= 2
+    for label, job in jobs:
+        r = C.run_check(label, job, every=10 ** 6)
+        assert r.finished, r.error
+        speaker, near = job["camera"]["who"][:2]
+        share = r.camera["share"]
+        assert .1 < share[near] <= 1 / 3 + .005, (label, share)       # it still frames the shot
+        assert share[speaker] > 0 and r.camera["clear"], (label, r.camera)
+        assert any("over_shoulder" in n and "to 3" in n for n in r.notes), (label, r.notes)

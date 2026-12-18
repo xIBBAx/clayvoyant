@@ -121,6 +121,11 @@ cues, every acting key, one camera) and `engine/clay/film.py` films it:
   person sees their face past everyone else: if somebody stands between the lens and that face
   (across a counter, say), the camera walks round the subject, keeping its distance, to the nearest
   place where the face is clear, and the log says so.
+- An over-the-shoulder is framed by the near head, not filled by it. Measured through the real
+  lens, the camera moves back, out to the side, or both, until that head spans a third of the
+  frame's width at most, and only to a place with nothing of the set in front of the lens or beside
+  it (that close and out of focus, a wall is a haze over the picture). Where no such place is far
+  enough, the lens is a little wider, never under 35 mm. The log says what moved.
 - Every scene opens on a filmed shot of its place, with the title over it, entered by its
   transition (see [DIRECTION.md](DIRECTION.md)).
 - Frames are drawn on twos: twelve drawings a second, each held for two frames.

@@ -33,6 +33,10 @@
   (as the troubleshooting guide says) kept its old copy in the film, and Ctrl+C while a take was cleaned left a copy
   cut short that every later build used. The copy is now named by what the take holds and moved into place only when
   it is finished. Scenes made with cards render once more after the update.
+- **An over-the-shoulder is framed by the near head, not filled by it.** In Nineteen Thirty's two over-the-shoulders
+  the listener's head, seen from behind, spanned 41% of the frame's width. The camera now measures it through the real
+  lens and moves back, out to the side, or both, until it spans a third at most, only to places with nothing of the
+  set in front of the lens or beside it; where none is far enough, the lens widens a little, never under 35 mm (#43).
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)
