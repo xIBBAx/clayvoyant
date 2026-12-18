@@ -2556,6 +2556,15 @@ def frame_shot(shot=None, only=None):
             p_ = ls - d * back + side * out + V((0, 0, .34))     # behind and well to the side
             p_.y = min(p_.y, min(sp.y, ls.y) - 1.2) if abs(d.y) < .5 else p_.y
             return p_
+        # The point of the shot is the speaker's face. People are played towards the open front of the set, so when the
+        # listener stands upstage of the speaker this camera would sit behind the listener looking out at the open side
+        # of the set, and see the back of the speaker's head. Then the pair is filmed as a two-shot from the front.
+        pos = ots_at(2.7, 1.0)
+        to_cam = V((pos.x - sp.x, pos.y - sp.y, 0))
+        if to_cam.length > 1e-6 and to_cam.normalized().dot(facing(who[0])) < .26:
+            fb = CAM.get('fallback') or 'two_shot'
+            print(f'FILM over_shoulder would see {who[0]} from behind: filmed as a {fb.replace("_", "-")}', flush=True)
+            return frame_shot(fb, only=[who[0]] if fb != 'two_shot' else None)
         # the near head frames the shot, it does not fill it: measured through the real lens, the camera moves back,
         # out to the side, or both, by the least that brings it to a third of the frame's width, only to places where
         # nothing of the set is in front of the lens or beside it and the near head hides no more of the speaker's face
@@ -2590,14 +2599,6 @@ def frame_shot(shot=None, only=None):
         if moved:
             print(f"FILM over_shoulder: {who[1]}'s head took {share0:.0%} of the frame's width; {moved}, to {share:.0%}",
                   flush=True)
-        # The point of the shot is the speaker's face. People are played towards the open front of the set, so when the
-        # listener stands upstage of the speaker this camera would sit behind the listener looking out at the open side
-        # of the set, and see the back of the speaker's head. Then the pair is filmed as a two-shot from the front.
-        to_cam = V((pos.x - sp.x, pos.y - sp.y, 0))
-        if to_cam.length > 1e-6 and to_cam.normalized().dot(facing(who[0])) < .26:
-            fb = CAM.get('fallback') or 'two_shot'
-            print(f'FILM over_shoulder would see {who[0]} from behind: filmed as a {fb.replace("_", "-")}', flush=True)
-            return frame_shot(fb, only=[who[0]] if fb != 'two_shot' else None)
         return pos, aim, who[0]
     # stand on the side the subject is turned towards, for a three-quarter view of the face
     yaw = sum(wrapped(PERF.actors[w].last_yaw or 0) for w in who) / len(who)
