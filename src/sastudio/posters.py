@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw
 
 from .build import topic_label, ui_label, visuals
 from .render import style as S
+from .safepath import ensure_output_dir
 
 SIZES = {"a4": (2480, 3508), "letter": (2550, 3300)}      # 300 dpi
 
@@ -141,8 +142,11 @@ def make(project, lang: str | None = None, size: str = "a4", out: Path | None = 
         from .errors import ConfigError
 
         raise ConfigError(f"This project has no {lang} text.", f"Languages: {', '.join(project.languages)}.")
-    out = Path(out) if out else project.root / project.render_cfg.get("output", "build") / lang / "posters"
-    out.mkdir(parents=True, exist_ok=True)
+    if out:                 # a folder named on the command line: the person's own choice
+        out = Path(out)
+        out.mkdir(parents=True, exist_ok=True)
+    else:                   # render.output comes from the project file: it stays inside the project
+        out = ensure_output_dir(project.root, f"{project.render_cfg.get('output') or 'build'}/{lang}/posters")
     vis = visuals(project, False, set())[0]
     pages, written = [], []
     n = 0

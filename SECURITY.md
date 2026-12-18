@@ -21,7 +21,8 @@ Only the latest release receives fixes.
 - **Project files are untrusted input.** YAML is read with a safe loader that also rejects
   anchors and aliases; file sizes are capped; every path must stay inside the project folder
   (no absolute paths, no `..`, no symbolic links that leave the folder); nothing in a project
-  file is executed.
+  file is executed. The folders Clayvoyant itself writes in and deletes from (`.studio` and the
+  folder the films go to) are refused if a link in them leads outside the project.
 - **No shell.** Every external program (FFmpeg, ffprobe, espeak-ng) is started with an argument
   list, never through a shell. Dialogue reaches espeak-ng through standard input, so
   text can never be read as an option.

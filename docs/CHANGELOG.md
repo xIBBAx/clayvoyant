@@ -19,6 +19,12 @@
   be pushed back against what a person needs to stand in front of it. It found the classroom's three chairs short (43
   cm of 51): the teacher's desk now stands clear of the wall and the back row clear of the front row's chairs. A chair
   short of room is named in `sastudio film` and `sastudio check` with what stands behind it (#40).
+- **Security: links in a project cannot send a write or a delete outside it.** A project from someone else could carry
+  symbolic links in its own folders: `clean` then deleted the work folder of wherever `.studio` pointed, `clean
+  --shots --yes` every folder in what `.studio/cache/clay` pointed to, the ledger was appended to a linked file, a film
+  was written through a linked language folder, and `model import` overwrote the file a link named. Such a project is
+  now refused as it loads, by name; `clean`, shot deletion and model import check again before they act; `posters`
+  keeps `render.output` inside the project, as `render` already did.
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)

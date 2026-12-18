@@ -579,8 +579,10 @@ def cmd_clean(a) -> int:
             print(f"Would free {total / 1e9:.2f} GB in {len(stale)} shot folder(s). Nothing was deleted: "
                   "run again with --yes to delete them.")
             return 0
+        from .safepath import confined
+
         for d, _, _ in stale:
-            shutil.rmtree(d)
+            shutil.rmtree(confined(p.root, d, what="filmed shot"))
         print(f"Freed {total / 1e9:.2f} GB: removed {len(stale)} cached shot(s).")
         return 0
     clean(p)

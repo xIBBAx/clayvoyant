@@ -69,6 +69,56 @@ def resolve_inside(base: Path, raw: str, *, what: str = "path", must_exist: bool
     return real
 
 
+def _outside(base_real: Path, path: Path) -> Path | None:
+    real = Path(os.path.realpath(path))
+    return None if real == base_real or base_real in real.parents else real
+
+
+def confined(base: Path, path: Path, *, what: str = "folder") -> Path:
+    """`path`, made by this program under `base` (a working or output folder, not a path from a project file), before
+    it is written into or deleted. Refused when it, or a symbolic link on the way to it, leads outside `base`: a
+    project from someone else may carry links, and nothing it holds may send a write or a delete elsewhere."""
+    real = _outside(Path(os.path.realpath(base)), path)
+    if real is not None:
+        raise UnsafePathError(
+            f"The project's {what} {path} leads outside the project folder, to {real} (a symbolic link).",
+            "Delete the link. The project keeps its working files and films inside its own folder.",
+        )
+    return path
+
+
+def links_leaving(base: Path, top: Path, depth: int = 2) -> list[tuple[Path, Path]]:
+    """Every folder or link under `top` (`top` included, to `depth` levels, without following links) that leads
+    outside `base`, with where it leads."""
+    base_real = Path(os.path.realpath(base))
+    found: list[tuple[Path, Path]] = []
+    if not os.path.lexists(top):
+        return found
+    real = _outside(base_real, top)
+    if real is not None:
+        return [(top, real)]
+
+    def walk(folder: Path, level: int) -> None:
+        try:
+            entries = list(os.scandir(folder))
+        except OSError:
+            return
+        for e in entries:
+            link = e.is_symlink()
+            try:
+                is_dir = e.is_dir(follow_symlinks=False)
+            except OSError:
+                is_dir = False
+            if link or is_dir:      # a Windows junction is a folder whose real path is elsewhere
+                real_ = _outside(base_real, Path(e.path))
+                if real_ is not None:
+                    found.append((Path(e.path), real_))
+                elif is_dir and not link and level < depth:
+                    walk(Path(e.path), level + 1)
+    walk(top, 1)
+    return found
+
+
 def ensure_output_dir(base: Path, raw: str, *, protected: list[Path] | None = None) -> Path:
     """Resolve an output folder inside `base`, refusing protected locations."""
     out = resolve_inside(base, raw, what="output folder")
