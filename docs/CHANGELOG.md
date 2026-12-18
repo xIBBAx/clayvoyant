@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 (2026-12-18)
+
+A security release: a project from someone else could run commands on the computer that rendered it, and send writes
+and deletes outside its folder. Update if you render projects you did not write yourself. With them, walks round
+people, doors, the lesson page and the fixes since 0.4.0. Clay shots are filmed again after updating.
 
 - **Walks that the lines leave no time for are said before filming.** `sastudio validate` times every walk on the set's
   own marks and the walker's own pace, and warns when the next direction for the same person comes before the walk can
