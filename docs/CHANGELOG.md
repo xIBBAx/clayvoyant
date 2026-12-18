@@ -25,6 +25,9 @@
   was written through a linked language folder, and `model import` overwrote the file a link named. Such a project is
   now refused as it loads, by name; `clean`, shot deletion and model import check again before they act; `posters`
   keeps `render.output` inside the project, as `render` already did.
+- **A folder with an apostrophe in its name works.** Scenes were joined, the phone film laid out and silent previews
+  encoded through FFmpeg lists that did not escape a quote in a path, so a project under `C:\Users\D'Souza` (or any
+  folder like `Bob's films`) rendered every scene and then failed with `Impossible to open`.
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)

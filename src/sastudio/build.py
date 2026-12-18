@@ -421,7 +421,7 @@ def build(project: Project, *, language: str | None = None, scene_ids=None, pres
     base = safe_name(project.display(project.title, lang)) + ("" if not scene_ids else "_" + "-".join(scene_ids))
     base = safe_name(base)
     listing = work / "concat.txt"
-    listing.write_text("".join(f"file '{p.as_posix()}'\n" for p in scene_files), encoding="utf-8")
+    listing.write_text("".join(ff.concat_entry(p) + "\n" for p in scene_files), encoding="utf-8")
     video_only = work / "video.mp4"
     ff.run([ff.ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i",
             str(listing), "-c", "copy", str(video_only)], what="Joining scenes")

@@ -41,6 +41,16 @@ def run(args: list[str], *, input: bytes | None = None, timeout: float = 600, wh
     return res
 
 
+def concat_entry(path: Path) -> str:
+    """One `file` line of an FFmpeg concat list. The path is quoted, and a quote inside it is written '\\'' (FFmpeg's
+    quoting rules), so a project under C:\\Users\\D'Souza works; a line break cannot be written in a list at all."""
+    s = Path(path).as_posix()
+    if "\n" in s or "\r" in s:
+        raise RenderError(f"FFmpeg cannot join files whose path has a line break in it: {s!r}.",
+                          "Move the project to a folder whose name has no line break.")
+    return "file '" + s.replace("'", "'\\''") + "'"
+
+
 def version() -> str:
     out = run([ffmpeg_exe(), "-hide_banner", "-version"]).stdout.decode("utf-8", "replace")
     return out.splitlines()[0] if out else "unknown"
