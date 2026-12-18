@@ -137,11 +137,18 @@ def fit_text(draw, text: str, max_w: int, max_h: int, *, start: int, minimum: in
     return f, wrap_px(draw, text, f, max_w, max_lines), minimum
 
 
+IMAGE_FORMATS = ("PNG", "JPEG", "WEBP")   # what a project's pictures may be: Pillow is never asked to guess others
+MAX_PIXELS = 40_000_000
+
+
 def load_image(path: Path, max_side: int = 4096) -> Image.Image:
-    """Open an untrusted image safely: size-capped, converted to RGBA."""
-    Image.MAX_IMAGE_PIXELS = 40_000_000
+    """Open an untrusted image safely: PNG, JPEG or WebP only (an EPS named logo.png would otherwise be handed to
+    Ghostscript), refused before decoding above 40 megapixels, converted to RGBA."""
+    Image.MAX_IMAGE_PIXELS = MAX_PIXELS
     try:
-        with Image.open(path) as im:
+        with Image.open(path, formats=IMAGE_FORMATS) as im:
+            if im.width * im.height > MAX_PIXELS:
+                raise Image.DecompressionBombError(f"{im.width}x{im.height}")
             im.load()
             if max(im.size) > max_side:
                 im.thumbnail((max_side, max_side))

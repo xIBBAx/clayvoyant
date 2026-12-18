@@ -279,7 +279,7 @@ def draw_figures(project: Project, cid: str, design: dict, style: str) -> dict:
     if all(p.is_file() for p in paths.values()):
         try:
             for v, p in paths.items():
-                with Image.open(p) as im:
+                with Image.open(p, formats=["PNG"]) as im:      # our own cache: only ever PNG
                     out[v] = im.convert("RGBA")
             return out
         except OSError:

@@ -37,6 +37,10 @@
   the listener's head, seen from behind, spanned 41% of the frame's width. The camera now measures it through the real
   lens and moves back, out to the side, or both, until it spans a third at most, only to places with nothing of the
   set in front of the lens or beside it; where none is far enough, the lens widens a little, never under 35 mm (#43).
+- **Security: pictures are read as PNG, JPEG or WebP only.** Pillow guessed each file's format from its bytes, so a
+  PostScript file named `logo.png` was handed to Ghostscript, an outside program. A picture over 40 megapixels is now
+  refused before it is decoded (one just under 80 used to be decoded with only a warning), and the cached drawings a
+  project folder holds are read as PNG only.
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)
