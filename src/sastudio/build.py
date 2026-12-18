@@ -30,7 +30,7 @@ from .project import Project, is_placeholder_host, placeholder_contacts, validat
 from .project import errors as only_errors
 from .render import cards, figures
 from .render.style import Palette, load_image
-from .safepath import atomic_write_text, ensure_output_dir, safe_name
+from .safepath import atomic_write_text, confined, ensure_output_dir, safe_name
 from .subtitles import check as check_subs
 from .subtitles import to_srt, to_transcript, to_vtt
 from .text.romanize import spoken_language
@@ -323,9 +323,8 @@ def build(project: Project, *, language: str | None = None, scene_ids=None, pres
     burn = rc.get("burn_subtitles", False) if burn is None else burn
     cpu = os.cpu_count() or 2
     jobs = jobs or max(1, min(cpu // 2, 6))
-    out_root = ensure_output_dir(project.root, rc.get("output", "build"))
-    out = out_root / lang
-    out.mkdir(parents=True, exist_ok=True)
+    ensure_output_dir(project.root, rc.get("output", "build"))
+    out = ensure_output_dir(project.root, f"{rc.get('output', 'build')}/{lang}")   # a link there is refused too
     work = project.root / STATE_DIR / "work" / lang
     log(f"Building {project.title!r} [{lang}] preset={preset} jobs={jobs}")
 
@@ -531,7 +530,9 @@ def probe_summary(path: Path) -> dict:
 
 def clean(project: Project) -> None:
     """Delete rendered scene videos and work files (keeps the voice cache, which may have cost money)."""
-    shutil.rmtree(project.root / STATE_DIR / "work", ignore_errors=True)
+    work = project.root / STATE_DIR / "work"
+    if os.path.lexists(work):
+        shutil.rmtree(confined(project.root, work, what="work folder"), ignore_errors=True)
 
 
 def cast_sheet(project: Project, styles: list[str], height: int = 520) -> Image.Image:

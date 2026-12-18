@@ -23,6 +23,7 @@ from pathlib import Path
 import yaml
 
 from .errors import ConfigError
+from .safepath import confined
 
 FORMATS = {".glb": "glTF binary", ".gltf": "glTF", ".fbx": "FBX", ".obj": "Wavefront OBJ"}
 MAX_BYTES = 300 * 1024 * 1024
@@ -251,11 +252,14 @@ def import_model(project_root: Path, src: str | Path, cid: str, licence: str, ya
     new_text = _set_look(yml.read_text("utf-8"), cid, fields)  # checked: nothing is written if it would not parse
     dest = project_root / dest_rel
     dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(src, dest)
-    if src.suffix.lower() == ".obj":  # an OBJ's materials live beside it
-        mtl = src.with_suffix(".mtl")
-        if mtl.is_file():
-            shutil.copyfile(mtl, dest.with_suffix(".mtl"))
+    confined(project_root, dest.parent, what="models folder")
+    copies = [(src, dest)]
+    if src.suffix.lower() == ".obj" and src.with_suffix(".mtl").is_file():  # an OBJ's materials live beside it
+        copies.append((src.with_suffix(".mtl"), dest.with_suffix(".mtl")))
+    for a, b in copies:
+        if b.is_symlink():
+            b.unlink()          # the model replaces a link: it is never written through one to somewhere else
+        shutil.copyfile(a, b)
     yml.write_text(new_text, "utf-8")
     return dest, info
 

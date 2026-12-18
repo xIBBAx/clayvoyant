@@ -19,7 +19,7 @@ import yaml
 from jsonschema import Draft202012Validator
 
 from .errors import ConfigError, TemplateError, UnsafePathError
-from .safepath import resolve_inside
+from .safepath import links_leaving, resolve_inside
 from .text import template as tpl
 from .text.romanize import ROMAN_OF, romanize, spoken_language
 from .text.speech import DEFAULT_LEXICON, SpeechRules, speak_email, speak_url
@@ -482,9 +482,26 @@ def load_project(root: str | Path, *, check: bool = True) -> Project:
     rules = SpeechRules(lexicon=lex, email_words=sp.get("email_words") or {"default": {}})
 
     project = Project(root=root.resolve(), data=data, characters=characters, scenes=scenes, speech=rules)
+    own_folders_stay_inside(project)
     if check:
         project.issues = validate(project)
     return project
+
+
+def own_folders_stay_inside(project: Project) -> None:
+    """The folders this program writes in and deletes from (.studio, and the folder the films go to) must not lead
+    outside the project through a link that a project from someone else may carry."""
+    tops = [project.root / ".studio"]      # voices.engine.STATE_DIR
+    try:
+        tops.append(resolve_inside(project.root, project.render_cfg.get("output") or "build", what="render.output"))
+    except UnsafePathError:
+        pass                                # validate names an output folder outside the project
+    for top in tops:
+        for path, real in links_leaving(project.root, top):
+            raise UnsafePathError(
+                f"{path.relative_to(project.root) if project.root in path.parents else path} in the project leads "
+                f"outside it, to {real} (a symbolic link). This program writes and deletes there.",
+                "Delete the link: the project keeps its working files and its films inside its own folder.")
 
 
 # --------------------------------------------------------------------------- semantic checks
