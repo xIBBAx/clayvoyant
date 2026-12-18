@@ -492,6 +492,29 @@ def test_a_refused_shot_says_what_passes_through_what_and_is_not_retried(monkeyp
     assert "ana's left leg inside cush" in str(e.value) and "--allow-intersections" in e.value.hint
 
 
+def test_a_chair_short_of_room_is_said_in_the_film_log(tmp_path, monkeypatch):
+    """The engine's note that a chair cannot be pushed back as far as somebody needs to stand at it used to stay inside
+    Blender's own output; it is fixed in the set or the blocking, so the film's log says it (#40)."""
+    note = "the chair at desk_2 can only be pushed back 26 cm of the 64 cm it needs: the cabinet stands behind it"
+
+    class FakeProc:
+        stdout = iter(["FILM frames 2 of 2 to do\n", f"FILM {note}\n", "FILM seat ana at desk_2\n", "FILM done\n"])
+
+        def poll(self):
+            return 0
+
+        def wait(self, timeout=None):
+            return 0
+
+    said = []
+    monkeypatch.setattr(SM, "find_blender", lambda: ("blender", False))
+    monkeypatch.setattr(SM.subprocess, "Popen", lambda *a, **k: FakeProc())
+    SM.run_blender({"rig": str(tmp_path), "out": str(tmp_path / "o"), "cast": []}, tmp_path / "w", log=said.append)
+    assert said == ["    warning: " + note]
+    assert SM.chair_note("FILM ana: the chair at desk cannot go back far enough for the legs (no room for the knees)")
+    assert not SM.chair_note("FILM ana: the chair at desk is drawn in 0.10 less, for the legs (no room for the knees)")
+
+
 def test_the_shots_of_the_last_filming_are_found_from_a_folder_or_a_project(tmp_path):
     """`check --filmed` reads the job written next to each filmed shot. Given a plain folder it used to look under the
     folder's root ('/'), because a path has a `root` too, and found nothing."""

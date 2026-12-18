@@ -224,3 +224,13 @@ def test_a_step_that_clears_the_other_foot_goes_straight():
     A, Bp = (.4, .5, 0), (.4, -.5, 0)
     for i in range(11):
         assert B.swing(A, Bp, 0.0, 0.0, (-.2, 0.0), 0.0, i / 10)[:2] == pytest.approx((.4, .5 - i / 10))
+
+
+def test_a_chair_short_of_room_is_named_with_what_stands_behind_it():
+    """The note a film's log gives for a chair that cannot be pushed back far enough to stand at (#40): in centimetres,
+    with what is in the way, so a set of your own can be fixed without reading the code."""
+    assert B.chair_note("desk_2", .52, 1.27, ["cabinet"]) == \
+        "the chair at desk_2 can only be pushed back 26 cm of the 64 cm it needs: the cabinet stands behind it"
+    assert B.chair_note("front_desk_left", .86, 1.02, ["desk", "wall"]).endswith(
+        "43 cm of the 51 cm it needs: the desk and the wall stand behind it")
+    assert B.chair_note("desk", 0.0, 1.02).endswith("pushed back 0 cm of the 51 cm it needs")

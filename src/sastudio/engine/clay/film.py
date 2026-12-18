@@ -1097,23 +1097,68 @@ def _chair_at(pos, r=.5):
     return next((ch for ch in ALL_CHAIRS if math.hypot(ch['pos'][0] - pos[0], ch['pos'][1] - pos[1]) < r), None)
 
 
-def _chair_room(ch):
-    """How far this chair can be pushed back before it meets a wall or other furniture."""
+def _what(names):
+    """The things of the set some faces belong to, as a person would name them: the cabinet, not cb.003."""
+    out = []
+    for n in names:
+        o = bpy.data.objects.get(n)
+        while o is not None and o.parent is not None:
+            o = o.parent
+        w = (o.name if o is not None else str(n)).split('.')[0].replace('_', ' ')
+        w = dict(skirt='wall', back='wall', side='wall').get(w, w)      # the skirting board is the wall's foot
+        if w not in out:
+            out.append(w)
+    return out
+
+
+def _chair_room(ch, why=False):
+    """How far this chair can be pushed back before it meets a wall or other furniture (with why=True, also what it
+    meets first, by name)."""
+    d = ch['far'] + STAND_BACK
     if SOLID_BOX is None:
-        return ch['far'] + STAND_BACK
+        return (d, []) if why else d
     own = _np.isin(SOLID_OBJ, [o.name for o in ch['meshes']])
     if not own.any():
-        return ch['far'] + STAND_BACK
-    mine, rest = SOLID_BOX[own], SOLID_BOX[~own & (SOLID_BOX[:, 5] > .15)]
+        return (d, []) if why else d
+    tall = ~own & (SOLID_BOX[:, 5] > .15)
+    mine, rest, rest_obj = SOLID_BOX[own], SOLID_BOX[tall], SOLID_OBJ[tall]
     lo, hi = mine[:, :3].min(axis=0) + .02, mine[:, 3:].max(axis=0) - .02
-    d = ch['far'] + STAND_BACK
+    hit = []
     while d > 1e-3:
         l_, h_ = lo + (ch['back'][0] * d, ch['back'][1] * d, 0), hi + (ch['back'][0] * d, ch['back'][1] * d, 0)
-        if not ((rest[:, 0] <= h_[0]) & (rest[:, 3] >= l_[0]) & (rest[:, 1] <= h_[1]) & (rest[:, 4] >= l_[1])
-                & (rest[:, 2] <= h_[2]) & (rest[:, 5] >= l_[2])).any():
-            return d
+        over = ((rest[:, 0] <= h_[0]) & (rest[:, 3] >= l_[0]) & (rest[:, 1] <= h_[1]) & (rest[:, 4] >= l_[1])
+                & (rest[:, 2] <= h_[2]) & (rest[:, 5] >= l_[2]))
+        if not over.any():
+            return (d, _what(hit)) if why else d
+        hit = list(dict.fromkeys(rest_obj[over].tolist()))     # nearer each step: the last is what it meets first
         d -= .05
-    return 0.0
+    return (0.0, _what(hit)) if why else 0.0
+
+
+def _chair_mark(ch):
+    """The seat mark this chair stands at, by name, or where it stands."""
+    for nm, m in MARKS.items():
+        if m.get('seat') is not None and math.hypot(m['pos'][0] - ch['pos'][0], m['pos'][1] - ch['pos'][1]) < .5:
+            return nm
+    return str(tuple(round(v, 2) for v in ch['pos']))
+
+
+def chair_note(ch, room, what):
+    return BODY.chair_note(_chair_mark(ch), room, ch['far'] + STAND_BACK, what)
+
+
+if MODE == 'chairs':
+    # every chair at a seat mark of this set, before anybody uses it: how far it can be pushed back, against what a
+    # person needs to stand in front of it (for the engine's own tests, and for a set of your own)
+    for nm_, m_ in MARKS.items():
+        ch_ = _chair_at(m_['pos']) if m_.get('seat') is not None else None
+        if ch_ is not None:
+            room_, what_ = _chair_room(ch_, why=True)
+            short_ = room_ < ch_['far'] + STAND_BACK - 1e-3
+            print('CHAIR ' + json.dumps(dict(mark=nm_, room=round(room_, 3), needs=round(ch_['far'] + STAND_BACK, 3),
+                                             what=what_, note=chair_note(ch_, room_, what_) if short_ else None)), flush=True)
+    print('CHAIRS done', flush=True)
+    sys.exit(0)
 
 
 def fit_chair(a, S):
@@ -2267,10 +2312,10 @@ for a in PERF.actors.values():
                 ch['users'].append(a)
 for ch in ALL_CHAIRS:
     if ch['users']:
-        room = _chair_room(ch)
+        room, what = _chair_room(ch, why=True)
         ch['pull'], ch['stand'] = min(ch['far'], room), max(0.0, min(STAND_BACK, room - ch['far']))
         if room < ch['far'] + STAND_BACK - 1e-3:
-            print(f"FILM the chair at {tuple(round(v, 2) for v in ch['pos'])} can only be pushed back {room:.2f}", flush=True)
+            print(f"FILM {chair_note(ch, room, what)}", flush=True)
         for a in ch['users']:
             a.chairs = getattr(a, 'chairs', []) + [(ch['pos'], ch['back'], ch['stand'])]
         CHAIRS.append(ch)
