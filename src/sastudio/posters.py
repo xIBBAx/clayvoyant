@@ -30,7 +30,7 @@ def _portraits(project, scene, vis) -> list[Image.Image]:
         if ln.who and ln.who not in seen:
             seen.append(ln.who)
     for cid in seen[:3]:
-        clay = project.root / "assets" / "characters" / f"{cid}_clay.png"
+        clay = project.path(f"assets/characters/{cid}_clay.png", f"characters.{cid} clay portrait", must_exist=False)
         if clay.is_file():
             out.append(S.load_image(clay))
         elif cid in vis.portraits:

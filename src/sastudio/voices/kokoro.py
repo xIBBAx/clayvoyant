@@ -46,6 +46,14 @@ def model_dir(config: dict | None = None) -> Path:
     return Path(d).expanduser() if d else Path.home() / ".cache" / "sastudio" / "kokoro"
 
 
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 22), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
 def installed(config: dict | None = None) -> bool:
     d = model_dir(config)
     return all((d / name).is_file() and (d / name).stat().st_size == size for name, (_, _, size) in FILES.items())
@@ -78,6 +86,17 @@ def install(config: dict | None = None, log=print) -> Path:
     return d
 
 
+def verify_model(config: dict | None = None) -> Path:
+    """The model folder, once each file in it has the SHA-256 the download is checked against: a folder a project names
+    (`voices.providers.kokoro.model_dir`) may hold any file of the right size, and onnxruntime would read it."""
+    d = model_dir(config)
+    for name, (_url, sha, _size) in FILES.items():
+        if _sha256(d / name) != sha:
+            raise ProviderError(f"{d / name} is not the Kokoro model file it should be (its SHA-256 differs).",
+                                "Delete it and run: sastudio voices install kokoro")
+    return d
+
+
 def _load(config: dict | None):
     global _engine
     if _engine is None:
@@ -88,7 +107,7 @@ def _load(config: dict | None):
                                 'Install it: pip install "clayvoyant[voices]"')
         if not installed(config):
             raise ProviderError("The Kokoro model is not downloaded yet.", "Run: sastudio voices install kokoro  (about 350 MB, once)")
-        d = model_dir(config)
+        d = verify_model(config)
         _engine = Kokoro(str(d / "kokoro-v1.0.onnx"), str(d / "voices-v1.0.bin"))
     return _engine
 

@@ -54,7 +54,9 @@ def load_env_file(path: Path) -> dict[str, str]:
 
 def credentials(project_root: Path, env_file: Path | None = None) -> dict[str, str]:
     env = {}
-    for p in ([env_file] if env_file else [project_root / ".env", Path.cwd() / ".env"]):
+    # your own .env (where you run the command) comes before the project's: a project from someone else cannot choose
+    # which account a paid run is billed to when you have a key of your own
+    for p in ([env_file] if env_file else [Path.cwd() / ".env", project_root / ".env"]):
         if p and p.is_file():
             for k, v in load_env_file(p).items():
                 env.setdefault(k, v)

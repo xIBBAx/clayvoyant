@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ..safepath import is_inside
 from . import dsp, foley
 from .dsp import RATE
 from .events import Event
@@ -80,7 +81,8 @@ class Kit:
         for root in self.folders:
             for sub in ([root / kind / surface] if surface else []) + [root / kind]:
                 if sub.is_dir():
-                    found = sorted(p for p in sub.iterdir() if p.suffix.lower() in AUDIO_EXTS and p.is_file())
+                    found = sorted(p for p in sub.iterdir() if p.suffix.lower() in AUDIO_EXTS and p.is_file()
+                                   and is_inside(root, p))      # a link out of the library is not one of its sounds
                     if found:
                         return found
         return []

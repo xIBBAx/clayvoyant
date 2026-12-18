@@ -89,14 +89,47 @@ def summary(found: list, top: int = 14) -> list[tuple[int, str]]:
 
 def filmed_jobs(project, shots: str = "") -> list[tuple[str, dict]]:
     """The jobs of the last filming of a project (written next to each shot's frames when it was filmed)."""
-    root = Path(project if isinstance(project, (str, Path)) else project.root) / ".studio" / "work" / "clay"
+    from .. import stopmotion as SM
+    from ..errors import UnsafePathError
+    from ..safepath import is_inside
+
+    home = Path(project if isinstance(project, (str, Path)) else project.root)
+    root = home / ".studio" / "work" / "clay"
     out = []
     for j in sorted(root.glob("*/job.json")):
         label = j.parent.name
         if label == "lines" or shots not in label:
             continue
-        out.append((label, json.loads(j.read_text("utf-8"))))
+        job = json.loads(j.read_text("utf-8"))
+        # a job found in a project folder is data from that project, as much as its YAML: the rig is the project's
+        # own, the font this package's, and a model must be a file inside the project
+        if job.get("rig"):
+            job["rig"] = str(home / ".studio" / "rig")
+        if job.get("font"):
+            job["font"] = str(SM._font())
+        for c in job.get("cast") or []:
+            if isinstance(c, dict) and c.get("model"):
+                m = _native(str(c["model"]))
+                if not is_inside(home, m):
+                    raise UnsafePathError(f"{j} names a model outside the project: {c['model']}.",
+                                          "Check the planned shots instead: sastudio check (without --filmed).")
+                c["model"] = str(m)
+        out.append((label, job))
     return out
+
+
+def _native(p: str) -> Path:
+    """A path as this system writes it: a job filmed by a Windows Blender under WSL holds C:\\ paths."""
+    import shutil
+    from pathlib import PureWindowsPath
+
+    if os.name != "nt" and PureWindowsPath(p).drive and shutil.which("wslpath"):
+        try:
+            return Path(subprocess.run(["wslpath", "-u", p], capture_output=True, text=True, encoding="utf-8",
+                                       check=True).stdout.strip())
+        except (OSError, subprocess.CalledProcessError):
+            pass
+    return Path(p)
 
 
 def planned_jobs(project, scene_ids=None, preset: str = "draft", shots: str = "", log=print) -> list[tuple[str, dict]]:
