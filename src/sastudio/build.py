@@ -529,7 +529,7 @@ def _scene_ok(path: Path, frames: int) -> bool:
     try:
         res = subprocess.run([ff.ffprobe_exe(), "-v", "error", "-select_streams", "v:0", "-count_packets",
                               "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", str(path)],
-                             capture_output=True, text=True, timeout=120, check=False)
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, check=False)
         return res.returncode == 0 and res.stdout.strip() == str(frames)
     except (OSError, subprocess.TimeoutExpired):
         return False

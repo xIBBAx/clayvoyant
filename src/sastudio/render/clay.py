@@ -110,7 +110,8 @@ def build_rigs(project, ids: list[str] | None = None, jobs: int = 2, log=print) 
         with resources.as_file(ENGINE.joinpath("sculpt").joinpath("build.py")) as script:
             cmd = [sys.executable, "-I", str(script), tmp, str(root), ",".join(c for c, _, _ in todo), "--jobs", str(jobs)]
             log(f"Sculpting {len(todo)} character(s): {', '.join(c for c, _, _ in todo)} (about half a minute each)...")
-            res = subprocess.run(cmd, capture_output=True, text=True, timeout=3600, check=False)
+            res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3600,
+                                 check=False)
         if res.returncode != 0:
             raise RenderError("Sculpting the characters failed: " + (res.stderr.strip() or res.stdout.strip())[-600:])
     for _cid, stamp, h in todo:

@@ -76,6 +76,56 @@ def gpu_check() -> Check:
     return Check("GPU", "info", "no GPU detected; the cards renderer does not need one")
 
 
+def _has_module(name: str) -> bool:
+    import importlib.util
+
+    return importlib.util.find_spec(name) is not None
+
+
+def voice_checks(project_dir: Path) -> list[Check]:
+    """The free voices this project's characters use, and whether this computer can make them: a project whose
+    voice cannot run used to pass every check and fail on its first line."""
+    from .errors import StudioError
+    from .project import load_project
+    from .voices import kokoro
+    from .voices.offline import find_espeak
+
+    try:
+        project = load_project(project_dir, check=False)
+    except StudioError as e:
+        return [Check("Project", "fail", e.message.splitlines()[0], e.hint)]
+    defaults = project.provider_defaults()
+    used: dict[str, set[str]] = {}
+    for cid, c in project.characters.items():
+        for lang in project.languages:
+            try:
+                used.setdefault(c.voice_for(lang, defaults).provider, set()).add(cid)
+            except (KeyError, TypeError, ValueError):
+                continue
+    out = []
+    if "kokoro" in used:
+        who = ", ".join(sorted(used["kokoro"]))
+        if not _has_module("kokoro_onnx"):
+            out.append(Check(f"Voice kokoro ({who})", "fail", "the kokoro-onnx package is not installed",
+                             'pip install "clayvoyant[voices]", then: sastudio voices install kokoro'))
+        elif not kokoro.installed(defaults.get("kokoro")):
+            out.append(Check(f"Voice kokoro ({who})", "fail", "the model is not downloaded",
+                             "sastudio voices install kokoro  (about 350 MB, once)"))
+        else:
+            out.append(Check(f"Voice kokoro ({who})", "ok", f"model in {kokoro.model_dir(defaults.get('kokoro'))}"))
+    if "offline" in used:
+        who = ", ".join(sorted(used["offline"]))
+        engine = (defaults.get("offline") or {}).get("engine", "auto")
+        es = find_espeak()
+        if engine == "espeak-ng" and not es:
+            out.append(Check(f"Voice offline ({who})", "fail", "the project asks for espeak-ng, which is not installed",
+                             "Install espeak-ng, or set voices.providers.offline.engine to auto or silence."))
+        else:
+            out.append(Check(f"Voice offline ({who})", "ok" if es and engine != "silence" else "info",
+                             "espeak-ng" if es and engine != "silence" else "timed silence (a placeholder)"))
+    return out
+
+
 def run_checks(project_dir: Path | None = None) -> list[Check]:
     out: list[Check] = []
     py = sys.version_info
@@ -170,6 +220,7 @@ def run_checks(project_dir: Path | None = None) -> list[Check]:
         env = credentials(project_dir)
         for k in ("SARVAM_API_KEY", "ELEVENLABS_API_KEY"):
             out.append(Check(k, "info", redact(env.get(k)), None))
+        out.extend(voice_checks(project_dir))
     return out
 
 

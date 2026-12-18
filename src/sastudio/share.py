@@ -86,7 +86,7 @@ def _layer(project, lang: str, caption: str | None) -> Image.Image:
 
 def _duration(path: Path) -> float:
     out = subprocess.run([ffprobe_exe(), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
-                         capture_output=True, text=True, check=True).stdout
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout
     return float(out)
 
 
@@ -122,7 +122,7 @@ def compose(project, lang: str, film: Path, srt: Path, out: Path, max_mb: float 
                    "-c:v", "libx264", "-preset", "slow", "-b:v", str(vbps), "-maxrate", str(int(vbps * 1.4)),
                    "-bufsize", str(vbps * 2), "-r", "24", "-g", "48", "-c:a", "aac", "-b:a", str(AUDIO_BPS),
                    "-movflags", "+faststart", "-map_metadata", "-1", str(part)]
-            r = subprocess.run(cmd, capture_output=True, text=True, check=False)
+            r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
             if r.returncode != 0:
                 part.unlink(missing_ok=True)
                 raise RenderError(f"The phone film could not be encoded: {r.stderr.strip()[-300:]}")

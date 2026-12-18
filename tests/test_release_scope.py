@@ -259,3 +259,34 @@ def test_network_failures_become_retryable_provider_errors(monkeypatch):
     assert e.value.retryable and e.value.code == "timeout"
     with pytest.raises(ProviderError, match="non-HTTPS"):
         base.urllib_transport("POST", "http://api.example.com/tts", {}, b"{}", 5)
+
+
+def test_doctor_with_a_project_checks_the_voices_its_characters_use(tmp_path, monkeypatch):
+    """`sastudio doctor PROJECT` said every check was fine for the india template on a computer without kokoro-onnx,
+    and the render then failed on its first line (#69). Each free voice the characters use is checked now."""
+    from sastudio.voices import kokoro
+
+    from .conftest import write_project
+
+    root = write_project(tmp_path / "p", dev_provider="kokoro")
+    monkeypatch.setenv("SASTUDIO_KOKORO_DIR", str(tmp_path / "no-model"))
+
+    def voice(name):
+        return next(c for c in doctor.run_checks(root) if c.name.startswith(f"Voice {name}"))
+
+    monkeypatch.setattr(doctor, "_has_module", lambda _name: False)
+    k = voice("kokoro")
+    assert k.status == "fail" and "(dev)" in k.name and "clayvoyant[voices]" in k.fix
+    monkeypatch.setattr(doctor, "_has_module", lambda _name: True)
+    k = voice("kokoro")
+    assert k.status == "fail" and "voices install kokoro" in k.fix
+    monkeypatch.setattr(kokoro, "installed", lambda _cfg=None: True)
+    assert voice("kokoro").status == "ok"
+    assert voice("offline").status == "info" and "ana" in voice("offline").name     # engine: silence in the fixture
+    assert main(["doctor", str(root)]) == 0
+    monkeypatch.setattr(kokoro, "installed", lambda _cfg=None: False)
+    assert main(["doctor", str(root)]) == 1
+    broken = tmp_path / "broken"
+    broken.mkdir()
+    (broken / "studio.yaml").write_text("not: [valid", "utf-8")
+    assert next(c for c in doctor.run_checks(broken) if c.name == "Project").status == "fail"
