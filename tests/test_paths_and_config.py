@@ -307,3 +307,36 @@ def test_a_mistake_in_a_scene_file_names_the_file_and_what_the_setting_can_be(tm
            "or on or off." in msg
     assert "listed in studio.yaml under sound.music" in msg
     assert "studio.yaml scenes[1]" not in msg and "any of the given schemas" not in msg
+
+
+def test_a_project_image_is_only_ever_read_as_png_jpeg_or_webp(tmp_path, monkeypatch):
+    """Pillow guesses a file's format from its bytes. A PostScript file named logo.png was handed to Ghostscript, an
+    outside program, and `validate` never finished. Project pictures are read as PNG, JPEG or WebP only."""
+    from PIL import EpsImagePlugin
+
+    from sastudio.errors import ConfigError
+    from sastudio.render.style import load_image
+
+    def no_eps(self):
+        raise AssertionError("an EPS file was opened")
+
+    monkeypatch.setattr(EpsImagePlugin.EpsImageFile, "_open", no_eps)
+    fake = tmp_path / "logo.png"
+    fake.write_bytes(b"%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 10 10\nshowpage\n")
+    with pytest.raises(ConfigError, match="not a readable image"):
+        load_image(fake)
+
+
+def test_an_image_over_40_megapixels_is_refused_before_it_is_decoded(tmp_path):
+    from PIL import Image
+
+    from sastudio.errors import ConfigError
+    from sastudio.render.style import load_image
+
+    big = tmp_path / "big.png"
+    Image.new("1", (7000, 6000)).save(big)          # 42 megapixels in a few kilobytes
+    with pytest.raises(ConfigError, match="40 megapixels"):
+        load_image(big)
+    ok = tmp_path / "ok.webp"
+    Image.new("RGB", (64, 32), "red").save(ok)
+    assert load_image(ok).size == (64, 32)

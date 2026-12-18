@@ -61,13 +61,15 @@ def _init_options(a) -> dict:
     if a.logo is not None:
         from PIL import Image
 
+        from .render.style import IMAGE_FORMATS
+
         logo = Path(a.logo)
         try:
-            with Image.open(logo) as im:
+            with Image.open(logo, formats=IMAGE_FORMATS) as im:
                 im.load()
                 out["--logo"] = im.convert("RGBA")
         except (OSError, ValueError) as e:
-            raise StudioError(f"--logo {logo} is not a readable image ({e}).", "Use a PNG or JPEG file.") from None
+            raise StudioError(f"--logo {logo} is not a readable image ({e}).", "Use a PNG, JPEG or WebP file.") from None
     return out
 
 

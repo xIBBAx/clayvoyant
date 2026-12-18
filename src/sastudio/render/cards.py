@@ -218,7 +218,7 @@ class SceneRenderer:
             if not path.exists():
                 raise RenderError(f"Missing clay frame {path.name} for line {beat.line_id}.")
             self._base_cache = {k: v for k, v in self._base_cache.items() if k[0] != "clay"}
-            with Image.open(path) as src:
+            with Image.open(path, formats=["PNG"]) as src:
                 self._base_cache[key] = src.convert("RGB").resize((self.W, self.H), Image.LANCZOS).convert("RGBA")
         return self._base_cache[key]
 
@@ -337,7 +337,7 @@ class SceneRenderer:
             if not path.exists():
                 raise RenderError(f"Missing frame {path.name} of the opening shot of {self.tl.id}.")
             self._base_cache = {k: v for k, v in self._base_cache.items() if k[0] != "clay"}
-            with Image.open(path) as src:
+            with Image.open(path, formats=["PNG"]) as src:
                 self._base_cache[key] = src.convert("RGB").resize((self.W, self.H), Image.LANCZOS).convert("RGBA")
         im = self._base_cache[key].copy()
         a = min(ease((f - 6) / 9.0), ease((beat.frames - 4 - f) / 9.0))

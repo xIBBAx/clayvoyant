@@ -561,7 +561,7 @@ def blank_frames(paths) -> list[Path]:
     bad = []
     for p in paths:
         try:
-            with Image.open(p) as im:
+            with Image.open(p, formats=["PNG"]) as im:
                 lo, hi = im.convert("L").resize((32, 18)).getextrema()
         except (OSError, ValueError):
             bad.append(Path(p))   # unreadable or truncated: as bad as blank
@@ -862,7 +862,7 @@ def render_portrait(project, cid: str, *, samples: int = 48, log=print, force: b
     shots = sorted((work / "frames").glob("*.png"))
     if not shots:
         raise RenderError("Blender wrote no portrait.")
-    im = Image.open(shots[0]).convert("RGBA")
+    im = Image.open(shots[0], formats=["PNG"]).convert("RGBA")
     bb = im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
     if not bb:
         raise RenderError(f"The portrait of {cid} is empty.")
