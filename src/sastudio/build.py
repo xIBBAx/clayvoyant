@@ -130,11 +130,22 @@ def resolve_voices(project: Project, lang: str, scene_ids, *, fallback: str | No
     return {it.utt.line_id: it.path for it in plan.items}, fallback_lines
 
 
+def _take_digest(src: Path) -> str:
+    h = hashlib.sha256()
+    with open(src, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()[:12]
+
+
 def prepare_lines(raw: dict[str, Path], out_dir: Path, jobs: int) -> dict[str, Path]:
+    """Each take cleaned for the film (ffmpeg.prepare_line), made once per take: the copy is named by what the take
+    holds, so a take generated again under the same cache key (a broken one deleted and made again) is prepared again
+    instead of its old copy being reused."""
     out: dict[str, Path] = {}
     todo = []
     for line_id, src in raw.items():
-        dst = out_dir / f"{src.stem}.p{PREP_VERSION}.wav"
+        dst = out_dir / f"{src.stem}.{_take_digest(src)}.p{PREP_VERSION}.wav"
         out[line_id] = dst
         if not dst.exists():
             todo.append((src, dst))
