@@ -135,7 +135,8 @@ def test_a_project_s_files_together_have_a_limit(tmp_path):
     """Each file was capped at 1 MB, but naming one 0.9 MB scene forty times read 36 MB."""
     root = write_project(tmp_path / "p")
     (root / "scenes").mkdir()
-    (root / "scenes" / "big.yaml").write_text("id: big\n" + "# padding\n" * 95_000, "utf-8")
+    # bytes, not text: on Windows text mode writes each line ending as two bytes, and the file would pass 1 MB alone
+    (root / "scenes" / "big.yaml").write_bytes(("id: big\n" + "# padding\n" * 95_000).encode())
     text = (root / "studio.yaml").read_text("utf-8")
     head, _, _ = text.partition("scenes:")
     (root / "studio.yaml").write_text(head + "scenes:\n" + "  - file: scenes/big.yaml\n" * 20, "utf-8")
