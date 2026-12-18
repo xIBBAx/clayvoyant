@@ -109,19 +109,38 @@ def run_checks(project_dir: Path | None = None) -> list[Check]:
     out.append(Check("espeak-ng (free offline voice)", "ok" if es else "info", es or "not installed; offline voices will be timed silence",
                      None if es else "Optional: install espeak-ng to hear a robotic placeholder voice."))
 
+    from . import stopmotion
+    from .errors import ToolMissing
     from .render.clay import engine_included
 
-    blender = os.environ.get("SASTUDIO_BLENDER") or shutil.which("blender")
+    try:       # the same Blender `sastudio film` would run (SASTUDIO_BLENDER, then blender, then blender.exe under WSL)
+        blender = stopmotion.find_blender()[0]
+    except ToolMissing:
+        blender = None
     if not engine_included():
         out.append(Check("Clay renderer", "info", "engine files missing from this installation; reinstall to make clay films",
                          "The cards renderer (the default) is the supported renderer (docs/RENDERING.md)."))
     elif blender:
-        txt = _run([blender, "--version"], timeout=60) or ""
-        m = re.search(r"Blender (\d+\.\d+(?:\.\d+)?)", txt)
-        ver = m.group(1) if m else "unknown"
-        ok = bool(m) and tuple(int(x) for x in ver.split(".")[:2]) >= (4, 2)
-        out.append(Check("Blender (for Sultan, the clay engine)", "ok" if ok else "warn", ver,
-                         None if ok else "The clay renderer is tested with Blender 5.2 LTS."))
+        name = "Blender (for Sultan, the clay engine)"
+        info = stopmotion.blender_probe(blender)
+        if info is not None:
+            version = tuple(v for v in info["version"][:3] if isinstance(v, int))
+            ver = ".".join(str(v) for v in version)
+        else:          # Blender could not be asked from Python; its version line still says something
+            txt = _run([blender, "--version"], timeout=60) or ""
+            m = re.search(r"Blender (\d+\.\d+(?:\.\d+)?)", txt)
+            ver = m.group(1) if m else "unknown"
+            version = tuple(int(x) for x in ver.split(".")) if m else ()
+        ok = len(version) >= 2 and version[:2] >= stopmotion.MIN_BLENDER
+        if not ok:
+            out.append(Check(name, "warn", ver, "The clay engine needs Blender 4.2 or newer (it is tested with 5.2 LTS): "
+                             "install it from blender.org and set SASTUDIO_BLENDER to it."))
+        elif info is not None and not (info.get("cycles") and info.get("denoiser")):
+            missing = "Cycles" if not info.get("cycles") else "the OpenImageDenoise denoiser"
+            out.append(Check(name, "warn", f"{ver}, built without {missing}: clay films will not draw",
+                             "Install Blender from blender.org (its builds include both) and set SASTUDIO_BLENDER to it."))
+        else:
+            out.append(Check(name, "ok", ver + (", Cycles with OpenImageDenoise" if info is not None else "")))
     else:
         out.append(Check("Blender (for Sultan, the clay engine)", "info", "not found (only needed for 3D clay scenes)",
                          "Optional: install Blender 5.2 LTS and set SASTUDIO_BLENDER if it is not on PATH."))

@@ -173,6 +173,10 @@ def run_check(label: str, job: dict, every: int = 1) -> ShotResult:
 
 def check(jobs: list[tuple[str, dict]], every: int = 1, workers: int = 2, log=print) -> Report:
     """Check every job, a few Blenders at a time (each one needs about a gigabyte of memory)."""
+    from .. import stopmotion as SM
+
+    if jobs:
+        SM.require_blender(drawing=False)     # posing needs Blender 4.2 and Cycles; nothing is drawn, so no denoiser
     workers = max(1, min(int(workers or 1), os.cpu_count() or 1))
     results = []
     with ThreadPoolExecutor(workers) as ex:

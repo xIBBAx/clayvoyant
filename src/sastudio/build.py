@@ -315,9 +315,11 @@ def build(project: Project, *, language: str | None = None, scene_ids=None, pres
     if renderer not in ("cards", "clay"):
         raise ConfigError(f"Unknown renderer '{renderer}'.", "Use cards or clay.")
     if renderer == "clay":  # fail before any voice or scene work
+        from . import stopmotion as sm
         from .render import clay as clayr
 
         clayr.require_engine()
+        sm.require_blender(drawing=True)
     burn = rc.get("burn_subtitles", False) if burn is None else burn
     cpu = os.cpu_count() or 2
     jobs = jobs or max(1, min(cpu // 2, 6))
