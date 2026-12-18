@@ -536,3 +536,67 @@ def test_a_walking_foot_never_hovers_over_a_lower_board(tmp_path):
     assert r.drawings >= 100
     floats = [c for c in r.contacts if c["kind"] == "float"]
     assert not floats, "\n".join(C.said(c) for c in floats)
+
+
+def test_a_new_user_s_scene_walks_in_through_the_door_and_round_the_people_in_the_way(tmp_path):
+    """The scene in tests/data/boards is written the way a new user would: Aarav told to walk_in while Mira stands at
+    standing_right. Coming in, he appeared inside the sweep of the office door while it was still opening, and his body
+    and head passed 2.5 cm into its leaf (#44); then his route, which went round the furniture but not round people,
+    took him through Mira, up to 23 cm deep (#37). The door now opens before anyone is in its sweep and shuts once they
+    are out of it, walks go round an open door, and people standing or seated are on the routing map."""
+    pytest.importorskip("skimage", reason="needs the clay extra: pip install -e '.[clay]'")
+    _blender()
+    from sastudio.project import load_project
+    from sastudio.render import clay
+    from sastudio.stopmotion import check as C
+
+    if not clay.engine_included():
+        pytest.skip("the clay engine is not in this installation")
+    shutil.copytree(ROOT / "tests" / "data" / "boards", tmp_path / "boards")
+    jobs = C.planned_jobs(load_project(tmp_path / "boards"), scene_ids=["too_good_email"], log=lambda *_: None)
+    rep = C.check(jobs, every=1, workers=2, log=lambda *_: None)
+    assert not rep.failed, [(s.label, s.error) for s in rep.failed]
+    assert rep.drawings > 600
+    assert rep.contacts == [], "\n".join(C.said(c) for c in rep.contacts[:40])
+
+
+def _studio_job(tmp_path: Path, cast: list[dict], keys: list[dict], frames: int) -> dict:
+    """A job on the empty studio set with two of the boards project's people (sculpted once by planning it)."""
+    from sastudio.project import load_project
+    from sastudio.stopmotion import check as C
+
+    if not (tmp_path / "boards").exists():
+        shutil.copytree(ROOT / "tests" / "data" / "boards", tmp_path / "boards")
+    jobs = dict(C.planned_jobs(load_project(tmp_path / "boards"), scene_ids=["too_good_email"], log=lambda *_: None))
+    base = jobs["too_good_email_s02"]
+    people = {c["id"]: c for c in base["cast"]}
+    return dict(base, set=dict(base["set"], name="studio"), cast=[dict(people[c["id"]], mark=None, enter_from=None, **c) for c in cast],
+                keys=keys, lines=[], carry=[], door=[], frames=list(range(0, frames, 2)),
+                camera=dict(shot="wide", who=[c["id"] for c in cast]))
+
+
+def test_two_people_crossing_a_room_go_round_one_standing_in_the_way_and_wait_for_one_walking(tmp_path):
+    """#37: Aarav crosses the room where Mira stands in his way: he goes round her. Then each sets off across the
+    other's path at the same moment: the one whose walk is planned second waits for the first to walk past.
+
+    Both walk to bare spots, not marks, and a walk that ends on one can end with its own feet swapped, with or without
+    anybody in the way (#77, on the engine before this change too): what is held here is that nobody touches anybody
+    else or the set."""
+    pytest.importorskip("skimage", reason="needs the clay extra: pip install -e '.[clay]'")
+    _blender()
+    from sastudio.stopmotion import check as C
+
+    standing = _studio_job(tmp_path, [{"id": "aarav", "pos": [-3.2, 0.0]}, {"id": "mira", "pos": [0.0, 0.05]}],
+                           [{"who": "aarav", "frame": 6, "walk": [3.2, 0.0]}], 150)
+    r = C.run_check("standing", standing, every=1)
+    assert r.finished, r.error
+    others = [c for c in r.contacts if c.get("kind") != "self"]
+    assert others == [], [C.said(dict(c, shot="standing")) for c in others[:10]]
+
+    crossing = _studio_job(tmp_path, [{"id": "aarav", "pos": [-3.2, 0.0]}, {"id": "mira", "pos": [0.0, -2.6]}],
+                           [{"who": "aarav", "frame": 6, "walk": [3.2, 0.0]}, {"who": "mira", "frame": 6, "walk": [0.0, 2.6]}], 170)
+    r = C.run_check("crossing", crossing, every=1)
+    assert r.finished, r.error
+    others = [c for c in r.contacts if c.get("kind") != "self"]
+    assert others == [], [C.said(dict(c, shot="crossing")) for c in others[:10]]
+    assert any(n.startswith("mira waits") and "aarav" in n for n in r.notes), r.notes

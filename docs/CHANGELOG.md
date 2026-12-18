@@ -73,6 +73,13 @@
   another language, whose lines last as long as its own takes. `check --lang hi-IN` makes (or reuses) the free voices
   and times every shot exactly as `film --lang hi-IN` will, so a shot that would be refused shows up before filming,
   not hours into it; `--voices` gives the whole cast one free voice, as `film --voices` does. Nothing paid is called.
+- **Walks go round people, and doors open and shut round whoever walks through them.** Walks were routed round the
+  furniture only: in a scene written the way a new user would, Aarav walked in through Mira, 23 cm deep. People
+  standing or seated are on the routing map now, and somebody who would cross another person's walk at the same moment
+  waits a step (#37). Coming in through the office door he appeared inside the leaf's sweep while it was still opening
+  and passed 2.5 cm into it: the door now opens before anyone is in its sweep, shuts once they are out of it, and walks
+  go round it while it stands open (#44). Every drawing of the staging project, Held Door, Nineteen Thirty and The
+  Fast One is still clean.
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)

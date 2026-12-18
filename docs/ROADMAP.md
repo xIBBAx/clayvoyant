@@ -125,8 +125,7 @@ before it is filmed; feet that stay where they are put; and the sound of what ha
 rooms with their own air, mixed under the voices ([CLAY_MOTION.md](CLAY_MOTION.md),
 [SOUND.md](SOUND.md)). Next for the engine, each an issue: picking things up and putting them down
 ([#35](https://github.com/xIBBAx/clayvoyant/issues/35)), a laugh or a breath in the character's own
-voice ([#36](https://github.com/xIBBAx/clayvoyant/issues/36)), walks that go round people
-([#37](https://github.com/xIBBAx/clayvoyant/issues/37)), a warning before filming when a line leaves too
+voice ([#36](https://github.com/xIBBAx/clayvoyant/issues/36)), a warning before filming when a line leaves too
 little time for a walk ([#38](https://github.com/xIBBAx/clayvoyant/issues/38)), and transitions that
 happen in the story ([#39](https://github.com/xIBBAx/clayvoyant/issues/39)).
 

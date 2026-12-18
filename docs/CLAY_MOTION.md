@@ -186,7 +186,9 @@ standing one: the two shoes never touch, measured as the shapes they are on the 
 Sitting down, one foot steps back and then the other, the same foot first all the way down (the one
 on the side the body moves to): never both off the floor at once, and a foot turns to the seat's
 way only while it is in the air. Somebody who walks into a room with no door comes through an opening in its side wall. Walks are routed round the furniture with room for the legs
-and their stride. A standing place too close to furniture or to another person is moved the least
+and their stride, and round everybody standing or seated in the way; somebody who would cross another
+person's walk at the same moment waits a step for them. A door opens before anyone is in its sweep,
+shuts once they are out of it, and walks go round it while it stands open. A standing place too close to furniture or to another person is moved the least
 distance that clears it, and the log says so: clear of furniture by the body's footprint, and of
 other people by the room a standing body takes with its hands hanging at its sides.
 
@@ -273,8 +275,7 @@ may draw nothing before it is stopped, default 20) and `SASTUDIO_CLAY_RETRIES` (
 
 Picking a thing up or putting it down, and its sound
 ([#35](https://github.com/xIBBAx/clayvoyant/issues/35)); a laugh, a sigh or a breath in the character's
-own voice ([#36](https://github.com/xIBBAx/clayvoyant/issues/36)); walks that go round people standing
-in the way, not only the furniture ([#37](https://github.com/xIBBAx/clayvoyant/issues/37)); transitions
+own voice ([#36](https://github.com/xIBBAx/clayvoyant/issues/36)); transitions
 that happen in the story ([#39](https://github.com/xIBBAx/clayvoyant/issues/39)); props beyond the mug
 and the phone; crowds; weather; rendering on a remote machine; a visual editor. The sound of everything
 else that happens is built: [SOUND.md](SOUND.md). See [ROADMAP.md](ROADMAP.md).

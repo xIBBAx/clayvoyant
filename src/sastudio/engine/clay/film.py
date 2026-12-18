@@ -597,10 +597,24 @@ def _block(bx0, by0, bx1, by1):
     _ROUTE.pop('cells', None)
 
 
-def route(p0, p1):
-    """Waypoints from p0 to p1 (x, y) that keep a walking body clear of the furniture: the cheapest path on the map
-    (a body's width of room wherever there is that much, never less than the body itself), pulled straight wherever
-    that costs no clearance. Just [p1] when the straight line is already clear or no route exists (the log says so)."""
+def _with(extra):
+    """The routing map with discs (x, y, r) on it as well: people standing or seated in the way, an open door's leaf."""
+    near, x0, y0, nx, ny = _blocked()
+    if not extra:
+        return near
+    g = _ROUTE['hard'].copy()
+    cx = x0 + _np.arange(nx)[:, None] * CELL
+    cy = y0 + _np.arange(ny)[None, :] * CELL
+    for x, y, r in extra:
+        g |= (cx - x) ** 2 + (cy - y) ** 2 <= r * r
+    return _near_map(g)
+
+
+def route(p0, p1, extra=None):
+    """Waypoints from p0 to p1 (x, y) that keep a walking body clear of the furniture, and of the discs in `extra`
+    (people, an open door): the cheapest path on the map (a body's width of room wherever there is that much, never
+    less than the body itself), pulled straight wherever that costs no clearance. Just [p1] when the straight line is
+    already clear or no route exists (the log says so)."""
     import heapq
     half = STG.get('half')
     if half and (abs(p0[0]) > half - .35 or abs(p1[0]) > half - .35):
@@ -609,9 +623,10 @@ def route(p0, p1):
         lim = half - .8
         e0 = (math.copysign(lim, p0[0]), p0[1]) if abs(p0[0]) > half - .35 else tuple(p0[:2])
         e1 = (math.copysign(lim, p1[0]), p1[1]) if abs(p1[0]) > half - .35 else tuple(p1[:2])
-        inner = route(e0, e1) if math.hypot(e1[0] - e0[0], e1[1] - e0[1]) > .05 else []
+        inner = route(e0, e1, extra) if math.hypot(e1[0] - e0[0], e1[1] - e0[1]) > .05 else []
         return ([e0] if e0 != tuple(p0[:2]) else []) + inner + ([tuple(p1)] if e1 != tuple(p1[:2]) else [])
-    near, x0, y0, nx, ny = _blocked()
+    _, x0, y0, nx, ny = _blocked()
+    near = _with(extra)
     R = int(near.max())
     cell = lambda p: (min(nx - 1, max(0, int(round((p[0] - x0) / CELL)))), min(ny - 1, max(0, int(round((p[1] - y0) / CELL)))))
     a_, b_ = cell(p0), cell(p1)
@@ -666,18 +681,20 @@ def route(p0, p1):
         keep.append(path[j])
         i = j
     pts = [(x0 + c[0] * CELL, y0 + c[1] * CELL) for c in keep[:-1]] + [tuple(p1)]
-    print(f'FILM route around the furniture: {len(pts)} legs', flush=True)
+    print(f"FILM route around the furniture{' and the people in the way' if extra else ''}: {len(pts)} legs", flush=True)
     return pts
 
 
-def occupied(a, f):
+def occupied(a, f, on_stage=False):
     """The floor other people take up at frame f, as discs (x, y, r): a standing body's footprint; a seated body's
-    pelvis, knees and feet."""
+    pelvis, knees and feet. With on_stage, only the people who are on the set at f (not yet come in, or gone)."""
     out = []
     for b in PERF.actors.values():
         if b is a or not b.P.vis and not b.init.get('on', True):
             continue
         b.finish()
+        if on_stage and not b.state(f)[1][1].get('on', True):
+            continue
         S = b.seat_info(f) if getattr(b, 'body', None) and b.seat_amt(f) > .5 else None
         if S is not None:
             sol = b.sit_solution(S)
@@ -1226,9 +1243,10 @@ def route_to(a, f, dest, m=None):
     start, pts = (here[0], here[1]), []
     if math.hypot(dest[0] - start[0], dest[1] - start[1]) < .3:
         return [tuple(dest)]        # already there (someone who stands up where they sat): no way round to find
+    extra = in_the_path(a, f, start, dest)
     m0 = getattr(a, 'mark', None)
     if (m or {}).get('seat_aff') is not None and not m['seat_aff'].get('movable'):
-        return pts + route(start, dest)       # a sofa or a bench: its standing place has room to turn round in
+        return pts + route(start, dest, extra)     # a sofa or a bench: its standing place has room to turn round in
     if m0 and m0.get('seat') and math.hypot(m0['pos'][0] - start[0], m0['pos'][1] - start[1]) < .3:
         out = _seat_side(m0, dest)
         if out is not None:
@@ -1244,15 +1262,140 @@ def route_to(a, f, dest, m=None):
             bx, by = ch['pos'][0] + ch['back'][0] * (room + .12), ch['pos'][1] + ch['back'][1] * (room + .12)
             _block(bx - .5, by - .5, bx + .5, by + .5)
             side = _seat_side(m, start) or side
-        pts += route(start, side)
+        pts += route(start, side, extra)
         pts.append(tuple(dest))
     else:
-        pts += route(start, dest)
+        pts += route(start, dest, extra)
     return pts
 
 
+def _space(a):
+    return a.body.space() if getattr(a, 'body', None) is not None else .42
+
+
+DOOR_LEAF = {}     # the door's hinge, its leaf's far end at a given opening, how far it swings (door_leaf)
+
+
+def door_leaf():
+    """The set's door, as walks need it: its hinge (x, y), how long its leaf is, and its leaf as a segment at any
+    opening (0 shut, 1 open, as door_at turns it). None when the set has no door."""
+    leaf = STG.get('door')
+    if leaf is None:
+        return None
+    if not DOOR_LEAF:
+        far = (0.0, 0.0)
+        inv = leaf.matrix_world.inverted()
+        for c in leaf.children_recursive:
+            if c.type == 'MESH':
+                for v in c.bound_box:
+                    q = inv @ c.matrix_world @ V(v)          # in the leaf's own space, whatever its depth
+                    if math.hypot(q.x, q.y) > math.hypot(*far):
+                        far = (q.x, q.y)
+        sign = 1 if leaf.location.x < 0 else -1
+        base = leaf.parent.matrix_world if leaf.parent is not None else Matrix.Identity(4)
+
+        def at(a_):
+            M = base @ Matrix.Translation(leaf.location) @ Matrix.Rotation(-1.45 * a_ * sign, 4, 'Z')
+            h, e = M @ V((0, 0, 0)), M @ V((far[0], far[1], 0))
+            return (h.x, h.y), (e.x, e.y)
+        DOOR_LEAF.update(hinge=at(0)[0], length=math.hypot(*far), at=at)
+    return DOOR_LEAF
+
+
+def leaf_discs(a_=1.0):
+    """The door's leaf at opening a_, as discs along it for the routing map: walks go round an open door."""
+    d = door_leaf()
+    if d is None:
+        return []
+    (hx, hy), (ex, ey) = d['at'](a_)
+    n = max(2, int(d['length'] / .1) + 1)
+    return [(hx + (ex - hx) * i / (n - 1), hy + (ey - hy) * i / (n - 1), .15) for i in range(n)]
+
+
+def in_the_path(a, f, start, dest):
+    """What a walk from start to dest at frame f goes round besides the furniture: everybody else, standing or seated,
+    where they are at f (occupied), and the door's leaf, open, when the walk starts or ends at the door."""
+    extra = [(x, y, r) for x, y, r in occupied(a, f, on_stage=True)]
+    door = MARKS.get('door')
+    if door is not None and door_leaf() is not None and min(math.hypot(p_[0] - door['pos'][0], p_[1] - door['pos'][1])
+                                                              for p_ in (start, dest)) < .5:
+        extra += leaf_discs(1.0)
+    return extra
+
+
+def _along(pts, d):
+    """The point d along the polyline pts."""
+    for p, q in zip(pts, pts[1:]):
+        seg = math.hypot(q[0] - p[0], q[1] - p[1])
+        if d <= seg and seg > 1e-9:
+            return (p[0] + (q[0] - p[0]) * d / seg, p[1] + (q[1] - p[1]) * d / seg)
+        d -= seg
+    return pts[-1]
+
+
+def wait_for_walkers(a, f, dest, speed=None, m=None, step=6, most=48):
+    """The frame a walk can start so that nobody else who is walking then crosses this walker's path at the same
+    moment: a step later each time they would (people standing still are on the routing map already). Said in the
+    log when they wait."""
+    sp = speed or a.st['speed']
+    others = [b for b in PERF.actors.values() if b is not a and getattr(b, 'walks', None)]
+    if not others or sp <= 0:
+        return f
+    for b in others:
+        b.finish()
+    f0, last = f, None
+    while f - f0 <= most:
+        here = a.locate(f)[0]
+        pts = [(here[0], here[1])] + route_to(a, f, dest, m)
+        length = sum(math.hypot(q[0] - p[0], q[1] - p[1]) for p, q in zip(pts, pts[1:]))
+        met = None
+        for t in range(f, f + int(length / sp) + 2, 2):
+            me = _along(pts, (t - f) * sp)
+            for b in others:
+                q, q2 = b.locate(t)[0], b.locate(t + 4)[0]
+                if math.hypot(q2[0] - q[0], q2[1] - q[1]) < .02:
+                    continue                    # standing still then: the map already goes round them
+                if math.hypot(me[0] - q[0], me[1] - q[1]) < _space(a) + _space(b) + .1:
+                    met = b
+                    break
+            if met:
+                break
+        if met is None:
+            if f > f0:
+                print(f'FILM {a.name} waits {f - f0} frames for {last.name} to walk past', flush=True)
+            return f
+        last = met
+        f += step
+    print(f'FILM {a.name} would meet {last.name} walking across their path: walked anyway', flush=True)
+    return f0
+
+
+def door_for(a, f, end, coming):
+    """[open, close] frames of the door for somebody walking in through it (coming) or out through it, from where their
+    walk really takes them: open all the way before they are anywhere its leaf sweeps (it swings into the room), and
+    shut only once they are out of its sweep, or gone. The door used to open as they appeared inside its sweep, and to
+    close on whoever was still in it."""
+    d = door_leaf()
+    if d is None:
+        return [f - 8, f + 46] if coming else [end - 34, end + 12]
+    reach = d['length'] + _space(a) + .1
+    hx, hy = d['hinge']
+
+    def inside(t):
+        p_ = a.locate(t)[0]
+        return math.hypot(p_[0] - hx, p_[1] - hy) < reach
+    a.finish()
+    if coming:
+        last = max((t for t in range(f, end + 12) if inside(t)), default=f)
+        return [f - 14, max(f + 46, last + 2)]       # open 2 frames before they appear; 14 frames to shut
+    first = min((t for t in range(f, end + 1) if inside(t)), default=end)
+    return [min(end - 34, first - 14), end + 12]
+
+
 def walk_route(a, f, dest, speed=None, m=None):
-    """Walk to dest around whatever is in the way: one walk per leg, each turning into the next."""
+    """Walk to dest around whatever is in the way: one walk per leg, each turning into the next. -> the frame they get
+    there. Somebody who would meet another person walking across their path waits a step first (wait_for_walkers)."""
+    f = wait_for_walkers(a, f, dest, speed, m)
     t = f
     for wp in route_to(a, f, dest, m):
         t = a.walk(t, wp, speed=speed)
@@ -2235,11 +2378,15 @@ for k in JOB.get('keys') or []:
             f = f - int(route_length(a, f, dest, m) / (speed or a.st['speed'])) - 8
             a.key(-900, dict(on=False))
             a.key(f, dict(on=True))
-            if 'door' in MARKS and math.hypot(here[0] - MARKS['door']['pos'][0], here[1] - MARKS['door']['pos'][1]) < .5:
-                DOORS.append([f - 8, f + 46])
+            through = 'door' in MARKS and math.hypot(here[0] - MARKS['door']['pos'][0], here[1] - MARKS['door']['pos'][1]) < .5
+        else:
+            through = False
+        start_ = f
         end = walk_route(a, f, dest, speed=speed, m=m)
+        if through:
+            DOORS.append(door_for(a, start_, end, coming=True))
         if to == 'door':
-            DOORS.append([end - 34, end + 12])
+            DOORS.append(door_for(a, start_, end, coming=False))
             DOOR_OF[id(DOORS[-1])] = a.name
         to_mark = m if m else dict(pos=dest)
         if leave:
