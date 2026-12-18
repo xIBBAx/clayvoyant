@@ -55,6 +55,10 @@
   Devanagari folder name could end the check of a stored scene in a traceback. `sastudio doctor PROJECT` now checks
   the free voices the characters use (kokoro-onnx and its model, espeak-ng when asked for), where it used to pass
   everything and leave the render to fail on its first line (#69).
+- **A moved project reuses its scenes; a change in text shaping draws them again.** A scene video's key held each
+  take's full path, so copying or moving a project rendered every scene again; it names each take by its file now,
+  whose name holds a hash of what it says. Whether Pillow shapes text with Raqm (and its version and FreeType's) is
+  part of the key, so titles drawn before Raqm was installed are not reused (#67).
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)

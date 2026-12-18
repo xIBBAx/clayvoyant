@@ -226,9 +226,27 @@ def bookends(project: Project, lang: str) -> tuple[SceneTimeline | None, SceneTi
 
 
 # --------------------------------------------------------------------------- visuals
+def scene_identity(tl: SceneTimeline) -> dict:
+    """What a scene's video is made from, for its key: its timeline, with each take named by its file name, not where
+    the project is. The prepared take's name holds a hash of what it says (prepare_lines), so a project copied or moved
+    elsewhere reuses its scenes, and a different take still makes the scene again."""
+    out = tl.to_json()
+    for b in out["beats"]:
+        if b.get("audio"):
+            b["audio"] = Path(b["audio"]).name
+    return out
+
+
 def visuals(project: Project, burn: bool, fallback_lines: set[str]) -> tuple[cards.Visuals, dict]:
+    import PIL
+    from PIL import features
+
+    from .render import style
+
     org = project.org
-    sig: dict = {"palette": org.get("palette") or {}, "burn": burn, "fallback": sorted(fallback_lines)}
+    sig: dict = {"palette": org.get("palette") or {}, "burn": burn, "fallback": sorted(fallback_lines),
+                 # how text is shaped changes every title and subtitle in Hindi and the other Indian scripts
+                 "shaping": [style.HAS_RAQM, PIL.__version__, features.version("freetype2")]}
     logo = None
     if org.get("logo"):
         p = project.path(org["logo"], "organization.logo")
@@ -397,7 +415,7 @@ def build(project: Project, *, language: str | None = None, scene_ids=None, pres
     todo = []
     scene_files = []
     for tl in sequence:
-        key = _sha(json.dumps({"tl": tl.to_json(), "sig": sig, "preset": preset, "r": RENDER_VERSION,
+        key = _sha(json.dumps({"tl": scene_identity(tl), "sig": sig, "preset": preset, "r": RENDER_VERSION,
                                "v": __version__}, sort_keys=True, default=str).encode())
         path = work / "scenes" / f"{safe_name(tl.id)}.{preset}.mp4"
         stamp = path.with_suffix(".key")
