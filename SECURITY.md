@@ -30,6 +30,8 @@ Only the latest release receives fixes.
   runs Blender only on the engine scripts shipped in this
   package.) Do not open `.blend` files from people you don't trust: Blender files can contain
   scripts.
+- **Programs come from your computer.** Where Blender, FFmpeg and espeak-ng are is read from `PATH`
+  or a `SASTUDIO_*` environment variable, never from a project file.
 - **API keys stay out of files.** Keys are read from environment variables or a `.env` file,
   never written to project files, caches, the ledger, manifests or logs. `sastudio credentials`
   shows only whether a key is set.

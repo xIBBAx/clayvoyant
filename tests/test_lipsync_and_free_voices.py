@@ -137,3 +137,58 @@ def test_recorded_folder_cannot_leave_the_project(tmp_path):
     p = get_provider("recorded", {"_project_root": str(tmp_path), "folder": "../elsewhere"})
     with pytest.raises(StudioError):
         p.prepare(_utt(), VoiceSpec(provider="recorded"), None)
+
+
+def test_a_project_cannot_choose_the_program_that_speaks_its_lines(tmp_path, monkeypatch):
+    """The free offline voice runs espeak-ng with the dialogue on its standard input. A project used to be able to name
+    that program (`voices.providers.offline.espeak_path`), so a project from someone else could have a shell read its
+    lines as commands. Where espeak-ng is now comes only from this computer: SASTUDIO_ESPEAK, or PATH."""
+    import sys
+
+    from sastudio.errors import ConfigError
+    from sastudio.project import load_project
+    from sastudio.voices import offline
+
+    from .conftest import write_project
+
+    marker = tmp_path / "ran"
+    prog = tmp_path / "not-espeak"
+    prog.write_text(f"#!/bin/sh\ntouch {marker}\n", encoding="utf-8")
+    prog.chmod(0o755)
+    monkeypatch.delenv("SASTUDIO_ESPEAK", raising=False)
+    monkeypatch.setattr(offline.shutil, "which", lambda _name: None)
+    for engine in ("auto", "espeak-ng"):
+        p = get_provider("offline", {"engine": engine, "espeak_path": str(prog)})
+        if engine == "auto":
+            assert p.engine() == "silence"
+        else:
+            with pytest.raises(ProviderError, match="not installed"):
+                p.engine()
+    assert offline.find_espeak() is None and not marker.exists()
+    monkeypatch.setenv("SASTUDIO_ESPEAK", sys.executable)        # this computer's own choice still counts
+    assert offline.find_espeak() == sys.executable
+
+    root = write_project(tmp_path / "p")
+    f = root / "studio.yaml"
+    f.write_text(f.read_text("utf-8").replace("offline: { engine: silence }",
+                                              f"offline: {{ engine: auto, espeak_path: {str(prog)!r} }}"), "utf-8")
+    with pytest.raises(ConfigError, match=r"voices.providers.offline: Unknown setting \('espeak_path'"):
+        load_project(root)
+
+
+@pytest.mark.parametrize("voice", ["../../bin/sh", "-w", "/tmp/x", "en us", "", "a" * 41])
+def test_an_offline_voice_is_a_voice_name_never_a_path_or_an_option(voice):
+    p = get_provider("offline", {"engine": "silence"})
+    assert any("not an espeak-ng voice name" in m for m, _ in p.validate(VoiceSpec("offline", settings={"voice": voice}), "en-IN"))
+    req = p.prepare(Utterance("x", "s", "en-IN", "a", None, "Hello."), VoiceSpec("offline", speaker=voice or None), {}) \
+        if voice else None
+    if req is not None:
+        req.fields["engine"] = "espeak-ng"
+        with pytest.raises(ProviderError, match="not an espeak-ng voice name"):
+            p.synthesize(req, key=None, transport=None, timeout=5)
+
+
+@pytest.mark.parametrize("voice", ["en-us", "en-gb", "hi", "mb-en1", "en-us+f3"])
+def test_espeak_voice_names_are_accepted(voice):
+    p = get_provider("offline", {"engine": "silence"})
+    assert p.validate(VoiceSpec("offline", settings={"voice": voice}), "en-IN") == []

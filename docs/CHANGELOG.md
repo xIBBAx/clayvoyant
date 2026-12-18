@@ -10,6 +10,11 @@
   than 4.2 or a distribution build without the denoiser (every drawing used to fail, shot after shot, after the
   voices and characters were made). `sastudio doctor` reports the same, and finds `blender.exe` under WSL as filming
   does.
+- **Security: a project can no longer choose the program that reads its lines.** `voices.providers.offline` took an
+  undocumented `espeak_path`, and the free offline voice ran whatever program it named with the dialogue on its
+  standard input, so a project from someone else could run commands when it was rendered. Where espeak-ng is now
+  comes only from `SASTUDIO_ESPEAK` or `PATH`; the offline block accepts only `engine`, and an offline `voice` must
+  be an espeak-ng voice name.
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)
