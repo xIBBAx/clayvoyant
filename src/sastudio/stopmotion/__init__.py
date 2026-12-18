@@ -98,6 +98,7 @@ def require_blender(*, drawing: bool = True) -> tuple[str, bool]:
     """find_blender(), and refuse a Blender the engine cannot film with before any work is done: older than 4.2,
     without Cycles, or (when it will draw) without the denoiser. If Blender cannot be asked, carry on: its own error
     will say more than a guess."""
+    clay.require_engine()           # an installation without the engine files cannot film whatever Blender there is
     exe, wsl_win = find_blender()
     info = blender_probe(exe)
     if info is None:
