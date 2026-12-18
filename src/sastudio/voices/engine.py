@@ -199,25 +199,68 @@ class RunReport:
     failures: list[str] = field(default_factory=list)
 
 
+def _alive(pid: int) -> bool | None:
+    """Whether process `pid` of this computer is still running, or None when that cannot be told."""
+    if not isinstance(pid, int) or pid <= 0:
+        return None
+    if os.name == "nt":       # os.kill(pid, 0) would send Ctrl+C there: ask Windows about the process instead
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            k32.OpenProcess.restype = wintypes.HANDLE
+            h = k32.OpenProcess(0x1000, False, pid)          # PROCESS_QUERY_LIMITED_INFORMATION
+            if not h:
+                err = ctypes.get_last_error()                # access denied: it exists; no such process: 87
+                return True if err == 5 else (False if err == 87 else None)
+            try:
+                code = wintypes.DWORD()
+                if not k32.GetExitCodeProcess(h, ctypes.byref(code)):
+                    return None
+                return code.value == 259                     # STILL_ACTIVE
+            finally:
+                k32.CloseHandle(h)
+        except (OSError, AttributeError):
+            return None
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return None
+    return True
+
+
 class _Lock:
+    """One voice run per project at a time. A lock left behind by a run that ended without removing it (the terminal
+    was closed, the computer slept and the process was killed) is taken over at once when its process, on this
+    computer, is gone; otherwise after `stale_after` seconds."""
+
     def __init__(self, path: Path, stale_after: float = 6 * 3600):
         self.path, self.stale_after = path, stale_after
 
     def __enter__(self):
+        import socket
+
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        host = socket.gethostname()
         for _ in range(2):
             try:
                 fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-                os.write(fd, json.dumps({"pid": os.getpid(), "time": time.time()}).encode())
+                os.write(fd, json.dumps({"pid": os.getpid(), "host": host, "time": time.time()}).encode())
                 os.close(fd)
                 return self
             except FileExistsError:
                 try:
                     info = json.loads(self.path.read_text())
-                    if time.time() - float(info.get("time", 0)) > self.stale_after:
+                    gone = info.get("host") == host and _alive(info.get("pid")) is False
+                    if gone or time.time() - float(info.get("time", 0)) > self.stale_after:
                         self.path.unlink()
                         continue
-                except (OSError, ValueError):
+                except (OSError, ValueError, TypeError):
                     pass
                 raise StudioError("Another voice generation run is active for this project.",
                                   f"Wait for it to finish, or delete {self.path} if no run is active.")
@@ -263,6 +306,8 @@ def generate(project, plan: Plan, *, live: bool = False, max_characters: int | N
                                     "Copy .env.example to .env and add your own keys. See docs/API_SETUP.md.")
 
     ledger = project.root / STATE_DIR / "ledger.jsonl"
+    if not pending:
+        return report         # nothing to generate: no lock to take, so a film whose voices are all made never waits
     with _Lock(project.root / STATE_DIR / "voices.lock"):
         for it in free:
             _one(project, it, None, transport, timeout, retry, report, ledger, log, billable=False)

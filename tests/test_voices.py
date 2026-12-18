@@ -1,5 +1,6 @@
 import base64
 import json
+import os
 
 import pytest
 
@@ -256,6 +257,51 @@ def test_lock_blocks_concurrent_runs(tmp_path):
             with _Lock(lock):
                 pass
     assert not lock.exists()
+
+
+def _lock_of(path, pid, host=None, age=0.0):
+    import socket
+    import time
+
+    path.write_text(json.dumps({"pid": pid, "host": host or socket.gethostname(), "time": time.time() - age}), "utf-8")
+
+
+def test_a_lock_left_by_a_run_that_has_ended_is_taken_over(tmp_path):
+    """A voice run stopped without removing its lock (the terminal closed, the process killed) blocked every render of
+    the project for six hours. When the process that holds it is gone from this computer, it is taken over at once."""
+    import subprocess
+    import sys
+
+    done = subprocess.run([sys.executable, "-c", "import os; print(os.getpid())"], capture_output=True, text=True)
+    lock = tmp_path / "voices.lock"
+    _lock_of(lock, int(done.stdout))
+    with _Lock(lock):
+        assert json.loads(lock.read_text("utf-8"))["pid"] == os.getpid()
+    assert not lock.exists()
+
+
+def test_a_lock_held_by_a_running_process_or_another_computer_still_blocks(tmp_path):
+    lock = tmp_path / "voices.lock"
+    _lock_of(lock, os.getpid())                              # alive: this very process
+    with pytest.raises(StudioError, match="Another voice generation run"):
+        with _Lock(lock):
+            pass
+    _lock_of(lock, 2 ** 22 + 12345, host="another-computer")  # cannot be told from here: wait, as before
+    with pytest.raises(StudioError):
+        with _Lock(lock):
+            pass
+    _lock_of(lock, 2 ** 22 + 12345, host="another-computer", age=7 * 3600)
+    with _Lock(lock):
+        pass
+
+
+def test_a_run_with_nothing_to_generate_takes_no_lock(project_dir):
+    p = load_project(project_dir)
+    generate(p, build_plan(p), log=lambda m: None)
+    lock = project_dir / ".studio" / "voices.lock"
+    _lock_of(lock, os.getpid())
+    rep = generate(p, build_plan(p), log=lambda m: None)    # every line is made: no lock needed, none waited for
+    assert rep.requests == 0 and lock.exists()
 
 
 def test_env_file_parsing(tmp_path):

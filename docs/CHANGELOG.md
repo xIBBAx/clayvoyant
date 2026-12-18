@@ -41,6 +41,9 @@
   PostScript file named `logo.png` was handed to Ghostscript, an outside program. A picture over 40 megapixels is now
   refused before it is decoded (one just under 80 used to be decoded with only a warning), and the cached drawings a
   project folder holds are read as PNG only.
+- **A voice run that ended without tidying up no longer blocks the project for six hours.** Its lock is taken over at
+  once when the process that left it is gone from this computer (asked safely on Windows too), and a build whose
+  voices are all made takes no lock at all.
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)
