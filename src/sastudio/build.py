@@ -56,6 +56,15 @@ RENDER_VERSION = "1"
 UI_LABELS = {
     "key_point": {"default": "Key point", "hi": "मुख्य बात"},
     "report_prompt": {"default": "Seen something suspicious? Report it to", "hi": "कुछ संदिग्ध दिखा? यहाँ report कीजिए"},
+    # the lesson page (sastudio lesson)
+    "skip": {"default": "Skip to the lesson", "hi": "सीधे पाठ पर जाएँ"},
+    "scenes": {"default": "Scenes", "hi": "दृश्य"},
+    "back": {"default": "Back to the scenes", "hi": "दृश्यों की सूची पर वापस"},
+    "in_scene": {"default": "In this scene", "hi": "इस दृश्य में"},
+    "people": {"default": "The people", "hi": "पात्र"},
+    "on_screen": {"default": "On screen", "hi": "स्क्रीन पर"},
+    "portrait_of": {"default": "Portrait of {name}", "hi": "{name} का चित्र"},
+    "report_heading": {"default": "Where to report", "hi": "कहाँ report करें"},
 }
 
 

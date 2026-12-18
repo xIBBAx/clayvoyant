@@ -42,6 +42,10 @@ voices = ["kokoro-onnx>=0.6", "numpy>=1.26"]
 all = ["clayvoyant[clay,voices]"]
 
 [dependency-groups]
+a11y = [
+    "axe-playwright-python>=0.1.4",
+    "playwright>=1.49",
+]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
@@ -72,6 +76,7 @@ markers = [
   "blender: needs Blender (skipped unless SASTUDIO_BLENDER or blender is available)",
   "live: calls a real paid API; never runs unless SASTUDIO_LIVE_TESTS=1 and keys are set",
   "network: allowed to open internet connections (every other test fails if it tries)",
+  "a11y: opens the lesson page in Chromium (skipped unless the a11y group and its browser are installed)",
 ]
 
 [tool.ruff]

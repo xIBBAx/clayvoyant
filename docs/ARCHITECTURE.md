@@ -84,6 +84,7 @@ films nothing again, and a change to the engine's code films the affected shots 
 | `cli.py` | The `sastudio` commands. Each one calls the modules below; none contain logic of their own. |
 | `share.py` | `sastudio share`: the film without subtitles in the picture, then laid out upright for a phone with large captions, under a size limit. |
 | `posters.py` | `sastudio posters`: each scene's lesson as an A4 or Letter page (PNG) and one PDF per language. |
+| `lesson.py` | `sastudio lesson`: the script as one self-contained, accessible web page per language (no scripts, nothing from elsewhere). |
 | `brief.py` | `sastudio brief`: a writing brief read from the validator's own tables, for a person or a chat assistant. |
 | `project.py` | The project model, loading, validation, display/spoken text resolution. |
 | `schema/project.schema.json` | The project file format, version 1. |

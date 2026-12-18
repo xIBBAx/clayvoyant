@@ -65,6 +65,10 @@
   package's font and refuses a job naming a model outside the project; your own `.env` comes before a project's; a
   `sound.library` entry is a pack only when it is a plain name; a file nested too deeply is a plain error; and a
   project's files together are capped at 16 MB (#68).
+- **A lesson page for every language.** `sastudio lesson` writes the script as one self-contained web page per
+  language: every line with its speaker, each key point, the people with portraits and alt text, and where to report.
+  No scripts and nothing from elsewhere; it reflows at 200% zoom, keeps 4.5:1 contrast, moves scene by scene with the
+  keyboard and prints as a handout. A new workflow opens it in Chromium and runs axe on it at WCAG 2.2 AA (#25).
 - Dependencies: pyyaml 6.0.4, `astral-sh/setup-uv` 10.4.2 in the workflows.
 
 ## 0.4.0 (2026-11-14)

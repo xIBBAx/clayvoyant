@@ -41,7 +41,7 @@ domain (RFC 2606 / 6761), and a `final` render should refuse it unless the proje
 demo. *Done when:* a fresh `init` → `render --preset final` stops with a clear message; the
 examples still render with an explicit demo flag; tests cover email, URL and every template.
 
-**2. An accessible lesson export, made from the same timeline.** The films are cards, so nearly
+**2. An accessible lesson export, made from the same timeline.** Made: `sastudio lesson` (#25). The films are cards, so nearly
 all of their content is text and a few portraits. A proposed lesson export would write one
 self-contained HTML page per film with real text instead of burned-in pixels: readable by
 screen readers, zoomable to 200 % without loss (WCAG 2.2 1.4.4), keyboard-navigable scene by

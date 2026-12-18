@@ -355,6 +355,17 @@ def cmd_posters(a) -> int:
     return 0
 
 
+def cmd_lesson(a) -> int:
+    from .lesson import make
+
+    p = _load(a.project)
+    for path in make(p, a.lang, Path(a.out) if a.out else None):
+        films = sorted(path.parent.glob(f"*.{path.name.split('.')[-3]}.mp4")) if path.name.count(".") >= 3 else []
+        film = f"; the film beside it: {films[0].stat().st_size / 1e6:.1f} MB" if films else ""
+        print(f"{path}  {path.stat().st_size / 1e3:.0f} KB{film}")
+    return 0
+
+
 def cmd_characters(a) -> int:
     p = _load(a.project)
     used: dict[str, list[str]] = {}
@@ -651,6 +662,13 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--size", choices=("a4", "letter"), default="a4")
     s.add_argument("--out", metavar="FOLDER", help="where to write them (default: build/<lang>/posters)")
     s.set_defaults(fn=cmd_posters)
+
+    s = sub.add_parser("lesson", help="the script as one accessible web page per language: every line with its speaker, "
+                                      "each key point and where to report, for screen readers, large text and print")
+    s.add_argument("project")
+    s.add_argument("--lang", help="one language (default: every language of the project)")
+    s.add_argument("--out", metavar="FOLDER", help="write every language into this folder (default: build/<lang>, beside the film)")
+    s.set_defaults(fn=cmd_lesson)
 
     s = sub.add_parser("direct", help="print the shot list: cameras, lighting, gestures and transitions per scene")
     s.add_argument("project")
