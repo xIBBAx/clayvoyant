@@ -183,3 +183,19 @@ def test_a_project_in_a_folder_with_an_apostrophe_builds_and_shares(project_dir,
     assert probe_summary(res.video)["video_frames"] > 0
     out = share(load_project(root), log=lambda m: None)
     assert out and all(Path(o).stat().st_size > 0 for o in (out if isinstance(out, list) else [out]))
+
+
+def test_a_misspelt_scene_id_is_refused_before_any_work(project_dir, capsys):
+    """`--scenes nosuch` used to render nothing and end in `Joining scenes failed: [concat] No files to concat` (#66)."""
+    from sastudio.cli import main
+    from sastudio.errors import ConfigError
+
+    p = load_project(project_dir)
+    with pytest.raises(ConfigError, match="No scene with id 'nosuch'") as e:
+        p.enabled_scenes(["one", "nosuch"])
+    assert "one" in e.value.hint and "two" in e.value.hint
+    assert [s.id for s in p.enabled_scenes(["two"])] == ["two"]
+    for cmd in ("render", "validate", "check", "direct", "share"):
+        assert main([cmd, str(project_dir), "--scenes", "nosuch"]) == ConfigError.exit_code, cmd
+        assert "No scene with id 'nosuch'" in capsys.readouterr().err, cmd
+    assert not (project_dir / "build").exists() and not (project_dir / ".studio" / "work").exists()

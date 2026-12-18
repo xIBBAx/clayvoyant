@@ -106,6 +106,7 @@ def planned_jobs(project, scene_ids=None, preset: str = "draft", shots: str = ""
     from ..render import clay
 
     out = []
+    project.enabled_scenes(scene_ids)       # a name that is no scene is refused before anything is sculpted
     for plan in D.plan(project):
         if scene_ids and plan.scene not in scene_ids:
             continue
