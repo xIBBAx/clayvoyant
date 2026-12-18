@@ -103,11 +103,12 @@ with an error instead of leaving a broken file.
 
 ### For phones and walls
 
-Two more commands make other shapes of the same project, reusing everything already built:
+Three more commands make other shapes of the same project, reusing everything already built:
 
 ```
 sastudio share my-film                # build/<lang>/<film>.<lang>.phone.mp4, and build/clean/<lang>/
 sastudio posters my-film              # build/<lang>/posters/: one PNG per scene and posters.<lang>.pdf
+sastudio lesson my-film               # build/<lang>/<film>.<lang>.lesson.html, beside the film
 ```
 
 `share` builds the film once more without subtitles in the picture (into `build/clean/<lang>/`,
@@ -118,6 +119,14 @@ the foot. The encode is sized to stay under `--max-mb` (15 MB by default). `post
 scene's headline and key point as an A4 or Letter page at 300 dpi. `share --each` makes one phone clip
 per scene, and `share --scenes a,b` only the scenes named. `share` uses the project's
 `render.renderer`: set it to `clay` for clay phone clips.
+
+`lesson` writes the script as one web page per language, for anyone a film does not suit: a screen
+reader, text at twice the size, a slow connection, a printed handout. Every line is there with its
+speaker, each scene's key point, the people with portraits and where to report. The page needs
+nothing else (no scripts, no fonts or pictures from elsewhere, no tracking), reflows at 200% zoom,
+keeps 4.5:1 contrast, moves scene by scene from its contents with the keyboard and prints a scene a
+page. The starter's English page is about 40 KB. `lesson --out folder` puts every language in one
+folder to send or put on an intranet as it is.
 
 ## Only what changed is rendered again
 

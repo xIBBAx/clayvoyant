@@ -1,0 +1,41 @@
+name: Accessibility
+
+# The lesson page (sastudio lesson) opened in Chromium: axe finds nothing at WCAG 2.2 AA, it works with the keyboard,
+# it reflows at 320 CSS pixels and prints. Runs with read-only permissions and no secrets.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: accessibility-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lesson:
+    name: Lesson page in Chromium (axe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+
+      - name: Install the locked dependencies and the browser
+        run: |
+          uv sync --frozen --group a11y
+          uv run playwright install --with-deps chromium
+
+      - name: Audit the lesson pages
+        env:
+          SASTUDIO_REQUIRE_A11Y: "1"   # fail, never skip, if the browser is missing here
+        run: uv run pytest tests/test_lesson.py -rs
