@@ -226,3 +226,32 @@ def test_a_failed_scene_keeps_the_scenes_that_finished(project_dir, monkeypatch)
     res = B.build(load_project(project_dir), preset="draft", jobs=2, log=lambda m: None)
     assert finished and set(finished) <= set(res.reused), (finished, res.reused)    # nothing finished is drawn again
     assert "one" in res.rendered
+
+
+@pytest.mark.skipif(not HAS_FFMPEG, reason="needs FFmpeg")
+def test_a_project_moved_elsewhere_reuses_its_scenes(project_dir, tmp_path):
+    """A scene's key held each take's full path, so a project copied or moved to another folder rendered every scene
+    again although nothing in it had changed (#67)."""
+    import shutil
+
+    from sastudio.build import build
+
+    first = build(load_project(project_dir), preset="draft", jobs=2, log=lambda m: None)
+    assert first.rendered
+    moved = tmp_path / "elsewhere" / "proj"
+    shutil.copytree(project_dir, moved)
+    again = build(load_project(moved), preset="draft", jobs=2, log=lambda m: None)
+    assert again.rendered == [] and sorted(again.reused) == sorted(first.rendered)
+
+
+@pytest.mark.skipif(not HAS_FFMPEG, reason="needs FFmpeg")
+def test_how_text_is_shaped_is_part_of_a_scene_s_key(project_dir, monkeypatch):
+    """Whether Pillow shapes text with Raqm changes how Hindi and the other Indian scripts are drawn, but scenes drawn
+    without it were reused after it was installed (#67)."""
+    from sastudio.build import build
+    from sastudio.render import style
+
+    first = build(load_project(project_dir), preset="draft", jobs=2, log=lambda m: None)
+    monkeypatch.setattr(style, "HAS_RAQM", not style.HAS_RAQM)
+    again = build(load_project(project_dir), preset="draft", jobs=2, log=lambda m: None)
+    assert again.reused == [] and sorted(again.rendered) == sorted(first.rendered)
