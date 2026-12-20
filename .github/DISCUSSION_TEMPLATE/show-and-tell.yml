@@ -1,0 +1,32 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for sharing. **Do not post API keys, `.env` files, or anything confidential from
+        your organisation** (internal policies, real email addresses, logos, staff names). Replace
+        them with example values, as the issue templates ask.
+  - type: textarea
+    id: made
+    attributes:
+      label: What did you make?
+      description: A film, a clip, a frame, a shot list, a scene template or a tool.
+    validations:
+      required: true
+  - type: input
+    id: made_with
+    attributes:
+      label: What it was made with
+      description: The `sastudio --version`, the template or project, and the language.
+      placeholder: sastudio 0.4.1, the-fast-one, English
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What would you like feedback on?
+      description: Optional. Say what you are unsure about or what you want people to look at.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post
+      options:
+        - label: I removed API keys, private paths and confidential content, and everything I share is mine to share.
+          required: true

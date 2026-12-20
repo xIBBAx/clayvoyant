@@ -1,5 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Ask a question about making a film
+    url: https://github.com/xIBBAx/clayvoyant/discussions/categories/q-a
+    about: Help with a film, a command or an error, in Discussions Q&A.
+  - name: Share a film, shot list or tool you made
+    url: https://github.com/xIBBAx/clayvoyant/discussions/categories/show-and-tell
+    about: Post your results in Discussions "Show and tell".
   - name: Report a security vulnerability (privately)
     url: https://github.com/xIBBAx/clayvoyant/security/advisories/new
     about: Please do not open a public issue for vulnerabilities. See SECURITY.md.

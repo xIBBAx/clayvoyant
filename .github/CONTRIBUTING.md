@@ -3,10 +3,18 @@
 Thank you for helping. Scene templates, translations, voice-provider adapters, fixes and
 documentation are all welcome.
 
-## Before you start
+## Where to talk
 
-- Open an issue first for anything larger than a small fix, so we can agree on the approach.
-- Be kind; see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- **Questions, early ideas and work to show:** use
+  [Discussions](https://github.com/xIBBAx/clayvoyant/discussions). "Show and tell" is for films,
+  clips, frames, shot lists and tools you made; "Q&A" is for help making or running a film.
+- **Bugs and concrete feature requests:** open an issue with the matching template. For anything
+  larger than a small fix, let's agree on the approach there first.
+- **Security vulnerabilities:** report them privately as described in
+  [SECURITY.md](../SECURITY.md).
+
+The rules below apply to issues, pull requests and Discussions alike. Be kind; see
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## Set up
 

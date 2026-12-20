@@ -59,6 +59,7 @@ Repository = "https://github.com/xIBBAx/clayvoyant"
 Author = "https://ibrahimsultan.com/"
 Changelog = "https://github.com/xIBBAx/clayvoyant/blob/main/docs/CHANGELOG.md"
 Issues = "https://github.com/xIBBAx/clayvoyant/issues"
+Discussions = "https://github.com/xIBBAx/clayvoyant/discussions"
 Security = "https://github.com/xIBBAx/clayvoyant/security/policy"
 
 [tool.hatch.build.targets.wheel]
