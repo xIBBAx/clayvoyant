@@ -24,7 +24,8 @@
   <a href="https://github.com/xIBBAx/clayvoyant/blob/main/docs/INDIA.md">For India</a> ·
   <a href="https://github.com/xIBBAx/clayvoyant/blob/main/docs/CLAY_MOTION.md">How the clay works</a> ·
   <a href="#documentation">Documentation</a> ·
-  <a href="https://github.com/xIBBAx/clayvoyant/blob/main/docs/ROADMAP.md">Roadmap</a>
+  <a href="https://github.com/xIBBAx/clayvoyant/blob/main/docs/ROADMAP.md">Roadmap</a> ·
+  <a href="https://github.com/xIBBAx/clayvoyant/discussions">Discussions</a>
 </p>
 
 <p align="center">
@@ -292,6 +293,9 @@ Sets, garments, hair, gestures, scene templates, translations, voice adapters, f
 documentation are welcome. [CONTRIBUTING.md](https://github.com/xIBBAx/clayvoyant/blob/main/.github/CONTRIBUTING.md) explains how changes are tested and
 how secrets and unlicensed material are kept out. Please follow the
 [code of conduct](https://github.com/xIBBAx/clayvoyant/blob/main/.github/CODE_OF_CONDUCT.md) and report vulnerabilities privately ([SECURITY.md](https://github.com/xIBBAx/clayvoyant/blob/main/SECURITY.md)).
+Questions about making a film, early ideas and results you want to share belong in
+[Discussions](https://github.com/xIBBAx/clayvoyant/discussions): "Show and tell" is for films,
+clips and shot lists; "Q&A" is for help.
 Working with a coding assistant? [AGENTS.md](https://github.com/xIBBAx/clayvoyant/blob/main/AGENTS.md) tells it how to make a film here and what
 never to do.
 
