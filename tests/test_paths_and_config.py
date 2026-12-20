@@ -335,7 +335,7 @@ def test_an_image_over_40_megapixels_is_refused_before_it_is_decoded(tmp_path):
 
     big = tmp_path / "big.png"
     Image.new("1", (7000, 6000)).save(big)          # 42 megapixels in a few kilobytes
-    with pytest.raises(ConfigError, match="40 megapixels"):
+    with pytest.warns(Image.DecompressionBombWarning), pytest.raises(ConfigError, match="40 megapixels"):
         load_image(big)
     ok = tmp_path / "ok.webp"
     Image.new("RGB", (64, 32), "red").save(ok)
