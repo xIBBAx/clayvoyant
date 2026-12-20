@@ -26,6 +26,7 @@ import json
 import re
 from functools import cache
 from importlib import resources
+from unicodedata import normalize
 
 # A language shown in Roman letters -> the language it is written and spoken in.
 ROMAN_OF = {"hi-Latn": "hi-IN"}
@@ -49,7 +50,6 @@ _CONSONANTS = {
     "श": "sh", "ष": "sh", "स": "s", "ह": "h",
 }
 _NUKTA = {"क": "q", "ख": "kh", "ग": "g", "ज": "z", "ड": "d", "ढ": "dh", "फ": "f", "य": "y"}   # the dotted letters
-_PRECOMPOSED = dict(zip(map(chr, range(0x958, 0x960)), "कखगजडढफय", strict=True))     # the same letters as single characters
 _VOWELS = {"अ": "a", "आ": "A", "इ": "i", "ई": "I", "उ": "u", "ऊ": "U", "ऋ": "ri", "ए": "e", "ऐ": "ai", "ऍ": "e",
            "ऑ": "o", "ओ": "o", "औ": "au"}
 _SIGNS = {"ा": "A", "ि": "i", "ी": "I", "ु": "u", "ू": "U", "ृ": "ri", "े": "e", "ै": "ai", "ॅ": "e", "ॉ": "o",
@@ -57,14 +57,35 @@ _SIGNS = {"ा": "A", "ि": "i", "ी": "I", "ु": "u", "ू": "U", "ृ": "ri
 _VIRAMA, _NUKTA_SIGN, _ANUSVARA, _CHANDRABINDU, _VISARGA = "्", "़", "ं", "ँ", "ः"
 _LABIALS = {"p", "ph", "f", "b", "bh", "m"}
 _LONG = {"A": ("aa", "a"), "I": ("ee", "i"), "U": ("oo", "u")}        # inside a word, at its end
-_WORD = re.compile(r"[\u0900-\u0963\u0971-\u097F]+")
-_PUNCTUATION = str.maketrans({"।": ".", "॥": ".", **{chr(0x966 + d): str(d) for d in range(10)}})
+_LETTERS = r"\u0900-\u0963\u0971-\u097F"
+_LETTER = rf"[{_LETTERS}]"
+_WORD = re.compile(rf"{_LETTER}+")
+_JOINERS = "\u200c\u200d"
+_TYPED_WORD = re.compile(rf"(?<![{_JOINERS}])[{_JOINERS}]*{_LETTER}[{_LETTERS}{_JOINERS}]*")
+_REMOVE_JOINERS = str.maketrans("", "", _JOINERS)
+_PUNCTUATION_AND_DIGITS = str.maketrans({"।": ".", "॥": ".", **{chr(0x966 + d): str(d) for d in range(10)}})
+_SENTENCE_END = ".?!।॥…\r\n\u0085\u2028\u2029"
+_QUOTES_BRACKETS_AND_DASHES = "\"'“”‘’()[]{}«»‹›–—"
+
+
+def _word_key(word: str) -> str:
+    return normalize("NFC", word.translate(_REMOVE_JOINERS))
 
 
 @cache
 def _listed() -> dict[str, str]:
     data = json.loads(resources.files("sastudio").joinpath("data", "romanize_hi.json").read_text("utf-8"))
-    return {word: roman for group in data["words"].values() for word, roman in group.items()}
+    return {_word_key(word): roman for group in data["words"].values() for word, roman in group.items()}
+
+
+@cache
+def _word_pattern() -> re.Pattern[str]:
+    # Match listed names and hyphenated words before their individual parts. The longest complete entry wins.
+    compounds = sorted((word for word in _listed() if "-" in word or " " in word), key=len, reverse=True)
+    if not compounds:
+        return _WORD
+    choices = "|".join(map(re.escape, compounds))
+    return re.compile(rf"(?<!{_LETTER})(?:{choices})(?!{_LETTER})|{_WORD.pattern}")
 
 
 class _Syllable:
@@ -83,14 +104,12 @@ def _syllables(word: str) -> list[_Syllable]:
     cur: _Syllable | None = None
     letter = ""                     # the consonant just read, for a dot that follows it
     joining = False                 # that consonant carried a virama: the next one joins its cluster
-    for ch in word:
-        dotted = ch in _PRECOMPOSED
-        ch = _PRECOMPOSED.get(ch, ch)
+    for ch in normalize("NFD", word):
         if ch in _CONSONANTS:
             if cur is None or not joining:
                 cur = _Syllable()
                 out.append(cur)
-            cur.onset.append(_NUKTA[ch] if dotted else _CONSONANTS[ch])
+            cur.onset.append(_CONSONANTS[ch])
             cur.vowel, cur.unwritten, joining, letter = "a", True, False, ch
         elif ch in _VOWELS:
             cur = _Syllable()
@@ -165,15 +184,29 @@ def _spell(word: str) -> str:
     return "".join(out)
 
 
+def _starts_sentence(text: str, start: int) -> bool:
+    for i in range(start - 1, -1, -1):
+        ch = text[i]
+        if ch in _SENTENCE_END:
+            return True
+        if not ch.isspace() and ch not in _QUOTES_BRACKETS_AND_DASHES:
+            return False
+    return True
+
+
 def hindi(text: str) -> str:
-    """Hindi written in Devanagari, in everyday Roman spelling. Anything not in Devanagari is left exactly as it is."""
+    """Hindi written in Devanagari, in everyday Roman spelling. Other scripts and their spacing are left alone."""
+    if text.isascii():
+        return text
+    # Normalize Hindi words and remove their shaping joiners. An emoji sequence keeps its joiners.
+    text = _TYPED_WORD.sub(lambda match: _word_key(match[0]), text)
     listed = _listed()
 
-    def one(m: re.Match) -> str:
-        word = m.group(0)
+    def one(match: re.Match[str]) -> str:
+        word = match[0]
         roman = listed.get(word) or _spell(word)
-        before = text[:m.start()].rstrip(" \"'“‘(")
-        starts_sentence = not before or before[-1] in ".?!।॥\n"
-        return roman[:1].upper() + roman[1:] if starts_sentence and roman[:1].islower() else roman
+        if roman.islower() and _starts_sentence(text, match.start()):
+            return roman[0].upper() + roman[1:]
+        return roman
 
-    return _WORD.sub(one, text).translate(_PUNCTUATION)
+    return _word_pattern().sub(one, text).translate(_PUNCTUATION_AND_DIGITS)

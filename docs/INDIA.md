@@ -117,8 +117,12 @@ touches are filmed again.
   | `वीडियो कॉल पर किसी की गिरफ़्तारी नहीं होती` | वीडियो कॉल पर किसी की गिरफ़्तारी नहीं होती | Video call par kisi ki giraftaari nahin hoti |
 
   English words Hindi has borrowed come back as English (वीडियो कॉल is "video call", ओटीपी is "OTP"),
-  from a list anyone can add to: [`romanize_hi.json`](../src/sastudio/data/romanize_hi.json). The
-  rest is spelled letter by letter the everyday way (करना is "karna", में is "mein", नहीं is "nahin").
+  from a list anyone can add to. Listed names and acronyms keep their case, even at the start of a
+  line (आईफ़ोन is "iPhone"), and a listed name or hyphenated word can be looked up as a whole
+  (संचार साथी is "Sanchar Saathi", वाई-फ़ाई is "Wi-Fi"). Keep each group alphabetized by Roman
+  spelling when adding entries. [`romanize_hi.json`](../src/sastudio/data/romanize_hi.json)
+
+  The rest is spelled letter by letter the everyday way (करना is "karna", में is "mein", नहीं is "nahin").
   To word a line yourself, give it its own text and it is used as written:
   `translations: { hi-IN: "वो कॉल", hi-Latn: "Woh Call" }`. Want only Devanagari, or only Roman
   letters? Keep the one you want in `project.languages`. It is everyday spelling, not a scholar's
