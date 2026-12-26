@@ -50,7 +50,7 @@ def test_the_loudness_meter_agrees_with_ffmpeg(tmp_path):
     assert meter.integrated(x) == pytest.approx(master.measure(p)["lufs"], abs=.15)
 
 
-@pytest.mark.parametrize("n", [1, 4799, 27968, 27969, 60000])        # around one block, and across two and three
+@pytest.mark.parametrize("n", [1, 4799, 27968, 27969, 60000, 460000])    # one block, two, three, and over sixteen
 def test_k_weighting_is_the_standard_s_filters_sample_by_sample(n):
     x = np.random.default_rng(n).normal(0, .2, n)
     y = x
