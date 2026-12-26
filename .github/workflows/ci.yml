@@ -54,7 +54,7 @@ jobs:
         run: uv run ruff check .
 
       - name: Test (no network, no API keys)
-        run: uv run pytest
+        run: uv run pytest -n auto --dist=worksteal
 
       - name: Build and check the package
         run: |

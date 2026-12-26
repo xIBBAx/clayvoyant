@@ -12,8 +12,8 @@ commands `clayvoyant` and `sastudio` are the same program.
 ## Set up and check
 
 ```bash
-pip install -e . pytest ruff          # or: uv sync
-pytest -m "not blender"               # about two minutes; never needs a key, a network or Blender
+pip install -e . pytest pytest-xdist ruff   # or: uv sync
+pytest -n 4 -m "not blender"          # about a minute; never needs a key, a network or Blender
 ruff check src tests tools
 ```
 
