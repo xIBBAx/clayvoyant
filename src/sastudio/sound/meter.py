@@ -2,8 +2,8 @@
 and the air can be set under it). The finished film is measured again by FFmpeg's EBU R128 meter (sound.master).
 
 K-weighting is the standard's two filters (a high shelf for the head, a high-pass), given as biquads for 48 kHz; they
-are applied here as their exact frequency response through the FFT, a second or so at a time. Mean square in 400 ms blocks every 100 ms, an
-absolute gate at -70 LKFS, then a relative gate 10 LU under the mean of what passed it."""
+are applied here as their exact frequency response through the FFT, a short stretch at a time. Mean square in 400 ms
+blocks every 100 ms, an absolute gate at -70 LKFS, then a relative gate 10 LU under the mean of what passed it."""
 
 from __future__ import annotations
 
