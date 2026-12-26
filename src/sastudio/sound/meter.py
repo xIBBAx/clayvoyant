@@ -2,12 +2,13 @@
 and the air can be set under it). The finished film is measured again by FFmpeg's EBU R128 meter (sound.master).
 
 K-weighting is the standard's two filters (a high shelf for the head, a high-pass), given as biquads for 48 kHz; they
-are applied here as their exact frequency response through the FFT. Mean square in 400 ms blocks every 100 ms, an
-absolute gate at -70 LKFS, then a relative gate 10 LU under the mean of what passed it."""
+are applied here as their exact frequency response through the FFT, a short stretch at a time. Mean square in 400 ms
+blocks every 100 ms, an absolute gate at -70 LKFS, then a relative gate 10 LU under the mean of what passed it."""
 
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
 
@@ -23,14 +24,31 @@ def _biquad_response(b, a, n_fft: int) -> np.ndarray:
     return (b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z)
 
 
+_N = 1 << 15         # samples in one FFT: small enough to stay in the processor's cache
+_RING = 4800         # the filters' ringing: after this many samples it is under a ten-thousand-millionth of its start
+
+
+@lru_cache(maxsize=1)
+def _k_response() -> np.ndarray:
+    return _biquad_response(*_S1, _N) * _biquad_response(*_S2, _N)
+
+
 def k_weight(x: np.ndarray) -> np.ndarray:
     """x (n,) through the K-weighting filters (causal, as the standard's biquads are)."""
     n = len(x)
     if n == 0:
         return x
-    m = 1 << int(math.ceil(math.log2(n + 4800)))     # room for the filters' ringing so nothing wraps round
-    h = _biquad_response(*_S1, m) * _biquad_response(*_S2, m)
-    return np.fft.irfft(np.fft.rfft(x, m) * h, m)[:n]
+    # Overlap-save: each FFT starts with the last _RING samples of the one before, and that part of its result, where
+    # the end of the block wraps round onto its start, is thrown away. One FFT over a whole film is many times slower.
+    hop = _N - _RING
+    count = -(-n // hop)
+    padded = np.zeros(_RING + count * hop)
+    padded[_RING:_RING + n] = x
+    windows = np.lib.stride_tricks.sliding_window_view(padded, _N)[::hop]
+    out = np.empty((count, hop))
+    for i in range(0, count, 16):
+        out[i:i + 16] = np.fft.irfft(np.fft.rfft(windows[i:i + 16]) * _k_response(), _N)[:, _RING:]
+    return out.reshape(-1)[:n]
 
 
 def blocks(x: np.ndarray, size: float = .4, step: float = .1) -> np.ndarray:

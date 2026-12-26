@@ -53,7 +53,7 @@ def master(mix: np.ndarray, t: Target, margin: float | None = None) -> tuple[np.
         return mix, info
     ceiling = t.true_peak - (codec_margin(t.bitrate) if margin is None else margin)
     g = t.loudness - lu
-    y, red = mix, 0.0
+    y, red, now = mix, 0.0, lu
     for _ in range(4):
         y, red = dsp.limit(mix * dsp.gain(g), ceiling)
         now = meter.integrated(y)
@@ -61,7 +61,7 @@ def master(mix: np.ndarray, t: Target, margin: float | None = None) -> tuple[np.
             break
         g += t.loudness - now
     info.update(silent=False, gain_db=round(g, 2), limiter_db=round(red, 2), ceiling_dbtp=round(ceiling, 2),
-                lufs_before_encoding=round(meter.integrated(y), 2), true_peak_before_encoding=round(dsp.true_peak_db(y), 2))
+                lufs_before_encoding=round(now, 2), true_peak_before_encoding=round(dsp.true_peak_db(y), 2))
     if red < -MAX_LIMIT_DB:
         info["warning"] = (f"reaching {t.loudness:g} LUFS needs {-red:.1f} dB of limiting: the mix's peaks sit far above its "
                            "loudness (effects or music too loud against the dialogue?)")
