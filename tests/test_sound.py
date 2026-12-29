@@ -50,6 +50,20 @@ def test_the_loudness_meter_agrees_with_ffmpeg(tmp_path):
     assert meter.integrated(x) == pytest.approx(master.measure(p)["lufs"], abs=.15)
 
 
+@pytest.mark.parametrize("n", [1, 4799, 27968, 27969, 60000, 460000])    # one block, two, three, and over sixteen
+def test_k_weighting_is_the_standard_s_filters_sample_by_sample(n):
+    x = np.random.default_rng(n).normal(0, .2, n)
+    y = x
+    for b, a in (meter._S1, meter._S2):                 # the difference equations as BS.1770 writes them
+        out, x1, x2, y1, y2 = [], 0.0, 0.0, 0.0, 0.0
+        for v in y.tolist():
+            w = b[0] * v + b[1] * x1 + b[2] * x2 - a[1] * y1 - a[2] * y2
+            x1, x2, y1, y2 = v, x1, w, y1
+            out.append(w)
+        y = np.array(out)
+    np.testing.assert_allclose(meter.k_weight(x), y, rtol=0, atol=1e-9)
+
+
 def test_the_limiter_never_lets_a_true_peak_over_the_ceiling():
     r = np.random.default_rng(4)
     loud_start = np.tile(1.4 * np.sin(2 * math.pi * 997 * np.arange(R) / R)[:, None], (1, 2))
