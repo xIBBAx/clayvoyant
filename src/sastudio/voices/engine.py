@@ -176,8 +176,13 @@ def build_plan(project, langs: Iterable[str] | None = None, scene_ids: Iterable[
         if fallback_provider and spec.provider != fallback_provider:
             from ..project import VoiceSpec
 
-            spec = VoiceSpec(provider=fallback_provider)
+            defaults = configs.get(fallback_provider) or {}
+            spec = VoiceSpec(provider=fallback_provider, settings=defaults.get("settings") or {})
         provider = get_provider(spec.provider, configs.get(spec.provider))
+        # The project was checked with its own cast. An override can introduce a
+        # language the chosen voice cannot speak, even in an otherwise valid project.
+        if fallback_provider and (issues := provider.validate(spec, utt.language)):
+            raise ProviderError(*issues[0])
         req = provider.prepare(utt, spec, project.speech)
         key = cache_key(req, utt.language)
         path = cache_path(cache_dir, req.provider, key)

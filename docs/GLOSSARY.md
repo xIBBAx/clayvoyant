@@ -16,7 +16,7 @@ Words used in these docs, in plain language.
 | **Spoken name** | What a voice says. It can differ from the display name, for example in Devanagari for Hindi voices. |
 | **Token** | A placeholder in dialogue, such as `{leo}` or `{org.security_email}`, filled in when the film is built. |
 | **Lexicon** | A list of words and how voices should say them (`speech.lexicon`). |
-| **Provider** | A service or program that turns text into speech: `offline`, `sarvam` or `elevenlabs`. |
+| **Provider** | Where a character's voice comes from. [Choose a local voice, a recording or a paid service](VOICE_PROVIDERS.md) for each language. |
 | **Placeholder voice** | Free offline speech (espeak-ng or timed silence) used to check a film before paying for real voices. |
 | **TTS** | Text-to-speech. |
 | **Live generation** | Sending lines to a paid provider. Needs `--live` and a character budget. |

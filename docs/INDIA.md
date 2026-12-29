@@ -93,6 +93,10 @@ touches are filmed again.
 
 - **English and Hindi, free and offline.** Kokoro speaks Hindi with four voices and reports the
   timing of every sound, so mouths follow the words exactly. Subtitles are in Devanagari.
+- **Indian English.** To try a local Indian accent for one character, add
+  `en-IN: { provider: melotts }` to that character's `voice.languages`. Keep the `hi-IN` entry
+  for both Hindi films. [MeloTTS](VOICE_PROVIDERS.md#melotts) is experimental, has one
+  Indian-English speaker and gives no phoneme timings. Listen before you film.
 - **Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu.** Two ways:
   - [Record the lines](VOICE_PROVIDERS.md#recorded): one file per line, a phone's recorder is
     enough. Free, and the voices are your own people's.
@@ -132,8 +136,7 @@ touches are filmed again.
   way and say it another with `spoken:` (the template shows "1930" and says "उन्नीस तीस").
 
 Every translation in the template was written for it and should be read by a fluent speaker from
-your audience before you film. Kokoro has no Indian-English accent: English lines are read in a
-British voice.
+your audience before you film. The template still uses Kokoro's British voices for English by default.
 
 ## Making it yours
 

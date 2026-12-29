@@ -87,7 +87,7 @@ def voice_checks(project_dir: Path) -> list[Check]:
     voice cannot run used to pass every check and fail on its first line."""
     from .errors import StudioError
     from .project import load_project
-    from .voices import kokoro
+    from .voices import kokoro, melotts
     from .voices.offline import find_espeak
 
     try:
@@ -113,6 +113,18 @@ def voice_checks(project_dir: Path) -> list[Check]:
                              "sastudio voices install kokoro  (about 350 MB, once)"))
         else:
             out.append(Check(f"Voice kokoro ({who})", "ok", f"model in {kokoro.model_dir(defaults.get('kokoro'))}"))
+    if "melotts" in used:
+        name = f"Voice melotts ({', '.join(sorted(used['melotts']))})"
+        if not _has_module("sherpa_onnx"):
+            out.append(Check(name, "fail", "the sherpa-onnx package is not installed", melotts.SETUP))
+        else:
+            try:
+                folder = melotts.model_dir()
+                melotts.verify_model(folder)
+            except StudioError as e:
+                out.append(Check(name, "fail", e.message, e.hint))
+            else:
+                out.append(Check(name, "ok", f"English model files verified in {folder}"))
     if "offline" in used:
         who = ", ".join(sorted(used["offline"]))
         engine = (defaults.get("offline") or {}).get("engine", "auto")

@@ -1,17 +1,21 @@
 # Voice providers
 
-Each character has a voice. A voice comes from one of five providers:
+Each character has a voice. You can choose a different provider for each language.
 
 | Provider | Cost | Account | What it sounds like | Tested how |
 |---|---|---|---|---|
 | `kokoro` | free | none | a natural neural voice that runs on your computer: British and American English, Hindi | synthesised and rendered into films on the reference laptop; request building and failures in every test run |
+| `melotts` | free | none | English, including one Indian-English voice, on your CPU | experimental, tested with a simulated voice through a cards render. The real voice still needs a listening test |
 | `recorded` | free | none | your own recordings, one file per line | end to end, every test run |
 | `offline` | free | none | espeak-ng's robotic voice if installed, otherwise silence timed like speech | end to end, every test run |
 | `sarvam` | paid per character (your account) | [Sarvam AI](https://docs.sarvam.ai/) | natural Indian-language voices (Bulbul models) | request and error handling against recorded responses; **no live call has been made for this release** |
 | `elevenlabs` | paid per character (your account) | [ElevenLabs](https://elevenlabs.io/docs/) | natural multilingual voices | request and error handling against recorded responses; **no live call has been made for this release** |
 
-`--voices kokoro` (or `recorded`, or `offline`) on `sastudio film` and `sastudio render` uses one
-free provider for the whole cast in that render, whatever the project says.
+Try a free provider for the whole cast with `--voices kokoro`, `--voices melotts`,
+`--voices recorded` or `--voices offline`. It works with `voices plan`, `voices generate`,
+`render`, `film` and `check --lang`. The choice applies to that command alone. Use
+`--lang` to select one language. Kokoro and MeloTTS check that they can read the chosen
+language even when they replace another provider.
 
 The offline provider proves that the pipeline works. It says nothing about whether Sarvam or
 ElevenLabs will work with your account; check that with a tiny live run (below) before you
@@ -38,7 +42,8 @@ characters:
         hi-IN: { provider: sarvam, model: "bulbul:v3", speaker: "rahul" }
 ```
 
-A per-language entry must name its `provider`. Settings are merged with the main voice's settings.
+A per-language entry must name its `provider`. It inherits the main voice's settings only
+when both use the same provider.
 
 Provider-wide options go in `voices.providers`:
 
@@ -80,7 +85,7 @@ same from render to render.
 What to know before relying on it:
 
 - **There is no Indian-English accent.** Lines in `en-IN` are read by a British voice (or an
-  American one if you name it). For Indian English use Sarvam, or record the lines.
+  American one if you name it). For Indian English try [MeloTTS](#melotts), Sarvam or a recording.
 - **Hindi** has four voices; the model's authors grade them below the English ones. Mixed
   Hindi-English lines are spoken. Listen before you publish; this project has checked that the
   output is speech and is timed correctly, not how natural a native speaker finds it.
@@ -92,6 +97,78 @@ What to know before relying on it:
 Licences: Kokoro-82M's weights are Apache-2.0; the `kokoro-onnx` package is MIT; its text front
 end (`phonemizer`, `espeak-ng`) is GPL-3.0. None of them is part of this package: `pip` installs
 them beside it, and the model is downloaded to `~/.cache/sastudio/kokoro` (or `SASTUDIO_KOKORO_DIR`).
+
+## MeloTTS
+
+For an Indian-English line, give the character `voice: { provider: melotts }` and use
+`en-IN`. The English model has **one** Indian-English speaker. A whole cast using that
+speaker will sound alike. Try it on one character first. Here is a voice for a project with
+Indian English and Hindi, including Hindi shown in Roman letters.
+
+```yaml
+voice:
+  provider: kokoro
+  speaker: hf_alpha
+  languages:
+    en-IN: { provider: melotts, settings: { speed: 0.95 } }
+```
+
+To compare plans without changing a project or installing anything extra, run these
+from the repository root. Kokoro shows `en-IN read as en-GB`. MeloTTS shows `en-IN: EN_INDIA`.
+
+```bash
+sastudio voices plan examples/nineteen-thirty --lang en-IN
+sastudio voices plan examples/nineteen-thirty --lang en-IN --voices melotts
+```
+
+### Local files for speech
+
+Generating a new line needs the optional [sherpa-onnx Python package](https://pypi.org/project/sherpa-onnx/2.0.4/)
+(the adapter follows its 2.0.4 API) and the public
+[five-speaker English export](https://huggingface.co/csukuangfj/vits-melo-tts-en/tree/9969cf40233d9ee504a6e1cde8aee9bab3ecf985).
+Keep the three files `model.onnx`, `lexicon.txt` and `tokens.txt` together, about 175 MB,
+in `~/.cache/sastudio/vits-melo-tts-en` or set `SASTUDIO_MELOTTS_DIR` to their absolute
+directory on your computer. Keep the original bytes, including line endings. The model
+and both text files are checked before loading. The bilingual Chinese/English model has
+a different speaker list and will fail this check.
+
+Clayvoyant fetches none of these files. A project cannot choose a model path, a program
+or a reference recording. `sastudio doctor my-film` checks the package and files when a
+character uses MeloTTS. Planning and replaying cached lines work without them.
+
+Once set up, you can hear the lines before rendering. For an existing project called
+`my-film`, use the same override both times.
+
+```bash
+sastudio voices generate my-film --lang en-IN --voices melotts
+sastudio render my-film --lang en-IN --voices melotts --renderer cards --preset draft
+```
+
+The WAV files and the words for each line are under `my-film/.studio/cache/voices/melotts/`.
+No account or key is needed. Missing files stop generation. No other voice takes over.
+
+| Language | Default `speaker` |
+|---|---|
+| `en-IN` | `EN_INDIA` |
+| `en-GB` | `EN-BR` (the model's name for British English) |
+| `en-US` | `EN-US` |
+| `en-AU` | `EN-AU` |
+| `en` | `EN-Default` |
+
+You can name any of these five speakers explicitly. `settings.speed` ranges from 0.5 to 2.0,
+with 1.0 as the default. Set `voices.providers.melotts.settings.speed` to change it for
+the project. Keep a different provider for other languages.
+
+The model uses an English pronunciation dictionary and may spell out unknown words. Listen
+especially for names, initials and numbers. Use `pronunciation.melotts.text` for a character's
+name. Write digits, symbols and other scripts as English words in the line's `spoken` entry,
+for example `spoken: { en-IN: "Nineteen thirty." }`. This keeps the original subtitle.
+The adapter refuses such characters in the speech text because the engine could skip them.
+There are no phoneme times, so mouths follow spelling and loudness.
+
+The [licences](ASSET_LICENSES.md#tools-you-install-yourself-not-included) cover the separate
+software and model. See [the comparison and listening checks](OFFLINE_VOICES.md) before
+choosing a voice for a finished film.
 
 ## Recorded
 

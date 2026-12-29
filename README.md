@@ -148,7 +148,8 @@ way the story asks: a slow push into the room, a door that opens, the camera pul
 object, a match cut on a face. Never a wipe.
 
 **Voices.** [Kokoro](https://github.com/xIBBAx/clayvoyant/blob/main/docs/VOICE_PROVIDERS.md#kokoro), a free neural voice that runs on your
-computer, in British and American English and Hindi. Or your own recordings, one file per line.
+computer, in British and American English and Hindi. Try [MeloTTS](https://github.com/xIBBAx/clayvoyant/blob/main/docs/VOICE_PROVIDERS.md#melotts)
+for Indian English (experimental, offline). Or use your own recordings, one file per line.
 Or Sarvam and ElevenLabs with your own key, a spending cap and a ledger; nothing paid ever runs
 without `--live`. One film per language from the same project.
 
@@ -206,7 +207,7 @@ in clay.
 ```mermaid
 flowchart LR
     A["studio.yaml<br/>scenes/*.yaml"] --> B["validate"]
-    B --> C["voices<br/>Kokoro / recorded /<br/>Sarvam / ElevenLabs"]
+    B --> C["voices<br/>Kokoro / MeloTTS / recorded /<br/>Sarvam / ElevenLabs"]
     B --> D["direction<br/>shots, light, acting"]
     B --> E["sculpt<br/>SDF clay, marching cubes"]
     C --> F["timeline<br/>frame-exact"]
@@ -241,7 +242,8 @@ Measured on one laptop on 2026-11-11 (Intel Core i7-10750H, 12 threads, GeForce 
 
 ## Known limits
 
-- Kokoro has no Indian-English accent; English lines are read in a British or American voice.
+- Kokoro reads English in a British or American voice. MeloTTS has one Indian-English speaker
+  and no phoneme timings. Its accent and speed still need checking with the real model.
 - Imported models stand, walk, turn, look, talk and gesture; they do not sit or use hands.
 - Lip sync follows the voice's phoneme timings when the provider reports them (Kokoro does), and
   otherwise the spelling and the loudness of the voice.
@@ -273,7 +275,7 @@ Measured on one laptop on 2026-11-11 (Intel Core i7-10750H, 12 threads, GeForce 
 | [Characters](https://github.com/xIBBAx/clayvoyant/blob/main/docs/CHARACTERS.md) | describing people; every choice and slider |
 | [Direction](https://github.com/xIBBAx/clayvoyant/blob/main/docs/DIRECTION.md) | sets, marks, cameras, light, gestures, openings |
 | [Scenes](https://github.com/xIBBAx/clayvoyant/blob/main/docs/SCENES.md) and [configuration](https://github.com/xIBBAx/clayvoyant/blob/main/docs/CONFIGURATION.md) | writing scenes, tokens, translations |
-| [Voice providers](https://github.com/xIBBAx/clayvoyant/blob/main/docs/VOICE_PROVIDERS.md) and [API keys](https://github.com/xIBBAx/clayvoyant/blob/main/docs/API_SETUP.md) | Kokoro, recordings, Sarvam, ElevenLabs |
+| [Voice providers](https://github.com/xIBBAx/clayvoyant/blob/main/docs/VOICE_PROVIDERS.md) and [API keys](https://github.com/xIBBAx/clayvoyant/blob/main/docs/API_SETUP.md) | Kokoro, MeloTTS, recordings, Sarvam, ElevenLabs |
 | [Rendering](https://github.com/xIBBAx/clayvoyant/blob/main/docs/RENDERING.md) | presets, outputs, subtitles, incremental builds |
 | [Sound](https://github.com/xIBBAx/clayvoyant/blob/main/docs/SOUND.md) | footsteps, doors, rooms, music and mastering, all from what happens on screen |
 | [Architecture](https://github.com/xIBBAx/clayvoyant/blob/main/docs/ARCHITECTURE.md) and [glossary](https://github.com/xIBBAx/clayvoyant/blob/main/docs/GLOSSARY.md) | how it fits together |
