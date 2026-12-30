@@ -90,7 +90,7 @@ number, which is what makes shots cacheable and resumable.
 - **Things.** A mug or a phone is carried in the palm; a hand that carries does not swing.
 
 Lip sync uses the nine mouth shapes of the Rhubarb alphabet. When the voice provider reports the
-time of each sound (Kokoro does), the mouth follows them; otherwise `sastudio/lipsync.py` reads
+time of each sound (Kokoro and Indic Tiny do), the mouth follows them; otherwise `sastudio/lipsync.py` reads
 the shapes from the spelling and lays them over the parts of the audio where someone is speaking.
 
 ## 4. Places and light

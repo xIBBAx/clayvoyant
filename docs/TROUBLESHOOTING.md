@@ -59,6 +59,13 @@ blender.org, named in `SASTUDIO_BLENDER`.
 `sastudio voices install kokoro` (about 350 MB, once). The package itself comes with
 `pip install "clayvoyant[voices]"`.
 
+**`The Indic Tiny model is not downloaded yet.`**
+`sastudio voices install indic-tiny` (91 MB, once). It needs `onnxruntime`, which comes with the same extra.
+
+**`The indic-tiny voice cannot read 1 9 3 0 in line ...`**
+The voice reads letters only. Write the number as it is said, under `spoken:` for that line:
+`spoken: { en-IN: "Call nineteen thirty." }`. The subtitle keeps the number.
+
 **`warning: device CPU ... rendering on the CPU is much slower`**
 Blender found no usable GPU. The film is still made. Check the graphics driver, or set
 `SASTUDIO_CLAY_DEVICE=CPU` to stop asking.

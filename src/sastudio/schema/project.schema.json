@@ -274,7 +274,7 @@
         "elevenlabs",
         "offline",
         "kokoro",
-        "melotts",
+        "indic-tiny",
         "recorded"
       ]
     },
@@ -1248,7 +1248,7 @@
                   }
                 }
               },
-              "melotts": {
+              "indic-tiny": {
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
@@ -1478,7 +1478,7 @@
                 }
               }
             },
-            "melotts": {
+            "indic-tiny": {
               "type": "object",
               "additionalProperties": false,
               "properties": {

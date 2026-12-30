@@ -269,7 +269,8 @@ class Project:
         out = {k: dict(v) for k, v in (self.voices_cfg.get("providers") or {}).items()}
         # what the local providers need to know about the project (never written to the cache key)
         out.setdefault("recorded", {})["_project_root"] = str(self.root)
-        out.setdefault("kokoro", {})["_genders"] = {cid: c.gender for cid, c in self.characters.items()}
+        for name in ("kokoro", "indic-tiny"):
+            out.setdefault(name, {})["_genders"] = {cid: c.gender for cid, c in self.characters.items()}
         return out
 
     def enabled_scenes(self, only: Iterable[str] | None = None) -> list[Scene]:

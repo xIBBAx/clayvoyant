@@ -81,13 +81,15 @@ but not sell the font files on their own.
 | kokoro-onnx, onnxruntime (`voices` extra) | the free neural voice | MIT |
 | Kokoro-82M model weights (downloaded by `sastudio voices install kokoro`) | the free neural voice | Apache-2.0 |
 | phonemizer, espeak-ng (installed by kokoro-onnx) | turning text into sounds for Kokoro | GPL 3+ |
-| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.4/LICENSE) (optional, 2.0.4 API) | running MeloTTS on the CPU | Apache-2.0 |
-| [MeloTTS English weights](https://huggingface.co/myshell-ai/MeloTTS-English) and [English ONNX export](https://huggingface.co/csukuangfj/vits-melo-tts-en/blob/9969cf40233d9ee504a6e1cde8aee9bab3ecf985/LICENSE) | five English speakers, including Indian English | MIT, MyShell.ai. Keep the copyright and permission notice with copies |
+| [Indic Tiny TTS: Indian English](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-english), the speaking model (downloaded by `sastudio voices install indic-tiny`) | free Indian English | CC BY 4.0, Sulabh Katiyar. Trained on the LIMMITS 2024 / SYSPIN corpus, © Indian Institute of Science, Bangalore (SPIRE Lab), CC BY 4.0. **Credit both** |
+| [Vocos](https://huggingface.co/charactr/vocos-mel-24khz) weights (in the same download) | turning its output into sound | MIT |
 
-Clayvoyant does not distribute or fetch the MeloTTS pack. Its [exporter](https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.4/scripts/melo-tts/export-onnx-en.py)
-builds a pronunciation list from [MeloTTS's English dictionary](https://github.com/myshell-ai/MeloTTS/blob/main/melo/text/english.py).
-Check the exact dictionary version and retain the applicable [CMUdict notices](https://github.com/cmusphinx/cmudict/blob/master/LICENSE)
-before redistributing that list. Check the notices for the actual runtime build too.
+Clayvoyant contains none of these files. `sastudio voices install indic-tiny` fetches one fixed release from its author's
+page, with the licence file, and checks each file. A film made with the voice carries its credit in the manifest.
+`voices/indic_tiny.py` was written for this project and follows the model's reference runtime (MIT, © 2026 Sulabh
+Katiyar). The two voices are those of a woman and a man recorded for a speech-synthesis corpus, published under
+CC BY 4.0. The model's author notes that the source does not document the speakers' consent to a voice model. Do not
+use the voices to pass as anyone.
 
 The terminal captures were drawn with the DejaVu Sans Mono font installed on the maintainer's
 system; the font is not included here, only images of text set in it.

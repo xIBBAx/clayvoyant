@@ -20,6 +20,7 @@ the first table is promised or scheduled. Each item says how we would know it wo
 | Character animation | 0.2: in the drawn styles the speaker talks and blinks; no body animation |
 | Clay films (sculpted characters, sets, cameras, acting, lip sync) | released: `sastudio film` ([CLAY_MOTION.md](CLAY_MOTION.md)) |
 | A free neural voice, offline (Kokoro: British and American English, Hindi) | done in 0.3 |
+| Free Indian English, offline, in two voices (Indic Tiny) | done after 0.4.1 ([#22](https://github.com/xIBBAx/clayvoyant/issues/22)) |
 | Solid contact: nothing passes through anything, checked by `tools/check_contacts.py` | done in 0.3 |
 | Films for India: the `india` template (five scams, English and Hindi, sourced advice) | done in 0.3 ([INDIA.md](INDIA.md)) |
 | Lip sync and lettering in nine Indian scripts | done in 0.3 |
@@ -70,9 +71,11 @@ run without `--live` and a budget, and its cost appears in the ledger.
 
 ## Found while preparing 0.2
 
-**A. Free voices worth hearing.** *(Done in 0.3 with Kokoro for English and Hindi. Still open: an
-offline voice for the other Indian languages whose licence allows redistribution and commercial
-use, checked by fluent listeners.)* Without a paid account a film is silent, or robotic with
+**A. Free voices worth hearing.** *(Done in 0.3 with Kokoro for English and Hindi, and after 0.4.1 with
+Indic Tiny for Indian English. Still open: an offline voice for the other Indian languages whose licence
+allows redistribution and commercial use, checked by fluent listeners. Indic Tiny's author publishes
+[sister models](https://huggingface.co/collections/sulabhkatiyar/indic-tiny-tts-models-6aeae36f954418631a68676d)
+for eleven of them.)* Without a paid account a film is silent, or robotic with
 espeak-ng: every reference film is digital silence. An optional offline neural voice provider
 (for example Piper) would make the free path watchable. Each voice model has its own licence and
 some are non-commercial, so only voices whose licence allows redistribution and commercial use

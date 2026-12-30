@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from .base import Provider
 from .elevenlabs import ElevenLabsProvider
+from .indic_tiny import IndicTinyProvider
 from .kokoro import KokoroProvider
-from .melotts import MeloTTSProvider
 from .offline import OfflineProvider
 from .recorded import RecordedProvider
 from .sarvam import SarvamProvider
@@ -15,7 +15,7 @@ PROVIDERS: dict[str, type[Provider]] = {
     "elevenlabs": ElevenLabsProvider,
     "offline": OfflineProvider,
     "kokoro": KokoroProvider,
-    "melotts": MeloTTSProvider,
+    "indic-tiny": IndicTinyProvider,
     "recorded": RecordedProvider,
 }
 FREE_PROVIDERS = tuple(name for name, provider in PROVIDERS.items() if not provider.billable)

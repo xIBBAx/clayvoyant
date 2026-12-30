@@ -444,13 +444,12 @@ def _print_plan(p, plan) -> None:
     for prov, info in summ.items():
         cost = "free" if prov in FREE_PROVIDERS else f"{info['characters']:,} characters"
         print(f"{prov}: {info['lines']} lines, {info['cached']} cached, {info['to_generate']} to generate, {cost}")
-        if prov in ("kokoro", "melotts"):
+        if prov in ("kokoro", "indic-tiny"):
             speakers: dict[tuple[str, str], set[str]] = {}
             for it in plan.items:
                 if it.req.provider == prov:
-                    fields = it.req.fields
-                    group = (it.utt.language, fields.get("accent", it.utt.language))
-                    speakers.setdefault(group, set()).add(fields.get("speaker") or fields["voice"])
+                    f = it.req.fields
+                    speakers.setdefault((it.utt.language, f["accent"]), set()).add(f["voice"])
             for (lang, accent), names in sorted(speakers.items()):
                 label = lang if lang == accent else f"{lang} read as {accent}"
                 print(f"  {label}: {', '.join(sorted(names))}")
@@ -472,12 +471,18 @@ def cmd_voices(a) -> int:
     if a.voices and a.action not in ("plan", "generate"):
         raise StudioError("--voices applies only to voices plan and voices generate.")
     if a.action == "install":
-        if a.project == "melotts":
-            from .voices.melotts import SETUP
+        if a.project == "indic-tiny":
+            from .voices import indic_tiny
 
-            raise StudioError("MeloTTS uses files you supply locally.", SETUP)
+            print("Indic Tiny TTS: free Indian English, two voices, on this computer (model weights: CC BY 4.0, by "
+                  "Sulabh Katiyar).")
+            d = indic_tiny.install()
+            print(f"Ready in {d}. Give a character  voice: {{ provider: indic-tiny }}  or try it on the whole cast with "
+                  "--voices indic-tiny.")
+            return 0
         if a.project != "kokoro":
-            raise StudioError(f"Nothing to install for '{a.project}'.", "Use: sastudio voices install kokoro")
+            raise StudioError(f"Nothing to install for '{a.project}'.",
+                              "Use: sastudio voices install kokoro, or: sastudio voices install indic-tiny")
         from .voices import kokoro
 
         print("Kokoro-82M: a free neural voice that runs on this computer (model weights: Apache-2.0).")
@@ -495,7 +500,7 @@ def cmd_voices(a) -> int:
     if a.action == "generate":
         _print_plan(p, plan)
         if not a.live:
-            print("Generating free voices only. Paid lines will wait.")
+            print("Free voices are made now; nothing paid is requested. Add --live to call paid providers.")
         rep = generate(p, plan, live=a.live, max_characters=a.max_characters, max_requests=a.max_requests)
         print(f"generated {rep.generated}, reused {rep.reused}, paid lines waiting {rep.skipped_paid}, "
               f"billable characters sent {rep.characters_billed:,}, requests {rep.requests}")

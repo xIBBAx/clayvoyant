@@ -200,6 +200,7 @@ class Provider:
     name = "base"
     key_env: str | None = None  # environment variable holding the API key
     billable = True
+    credit: str | None = None  # what the voice's licence asks a film to say; goes in the manifest
 
     def __init__(self, config: dict[str, Any] | None = None):
         self.config = config or {}

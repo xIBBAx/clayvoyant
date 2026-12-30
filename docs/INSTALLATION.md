@@ -8,7 +8,7 @@ You need **Python 3.11 or newer** and **FFmpeg**. Everything else is optional.
 | Make a film in clay stop motion | + Blender 4.2 or newer, the `clay` extra |
 | Hear a free placeholder voice | + espeak-ng (optional; otherwise timed silence) |
 | Hear free neural voices (Kokoro) | + the `voices` extra, the model (downloaded once) |
-| Try Indian English offline (experimental) | + [MeloTTS English](VOICE_PROVIDERS.md#melotts), three local files and sherpa-onnx |
+| Hear free Indian English ([Indic Tiny](VOICE_PROVIDERS.md#indic-tiny)) | + the `voices` extra, its model (downloaded once) |
 | Use your own recorded voices | WAV files for the lines |
 | Use paid voices | A Sarvam or ElevenLabs account and key ([API_SETUP.md](API_SETUP.md)) |
 
@@ -134,7 +134,7 @@ for languages, voices and their limits.
 | `SASTUDIO_ESPEAK` | espeak-ng program, if not on PATH |
 | `SASTUDIO_BLENDER` | Blender program, if not on PATH |
 | `SASTUDIO_KOKORO_DIR` | directory for the local Kokoro model |
-| `SASTUDIO_MELOTTS_DIR` | absolute directory containing the [MeloTTS English files](VOICE_PROVIDERS.md#melotts) |
+| `SASTUDIO_INDIC_TINY_DIR` | directory for the local Indic Tiny model |
 
 ## Where it has been tested
 

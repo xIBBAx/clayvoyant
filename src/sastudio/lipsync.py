@@ -47,6 +47,9 @@ _PHONEMES = {**dict.fromkeys(["m", "b", "p"], "A"), **dict.fromkeys(["f", "v"], 
                               "x", "ʤ", "ʧ", "I"], "B"),
              **dict.fromkeys(["o", "ɔ", "ɒ", "oʊ", "ɔɪ", "ao", "ow", "oy", "O", "Y"], "E"),
              **dict.fromkeys(["u", "ʊ", "uː", "w", "uw", "uh"], "F")}
+# The same pairs as _DIGRAPHS, as the phoneme they usually spell in English.
+_SPELLINGS = {"th": "θ", "sh": "ʃ", "ch": "ʧ", "ph": "f", "wh": "w", "oo": "u", "ou": "oʊ", "ow": "oʊ", "ee": "i",
+              "ea": "i", "ai": "eɪ", "ay": "eɪ", "oa": "oʊ", "au": "ɔ", "aw": "ɔ", "qu": "w", "ng": "ŋ", "ck": "k"}
 
 
 def _words(text: str) -> list[str]:
@@ -145,6 +148,41 @@ def cues_from_text(text: str, env: list[float], fps: int = 24) -> list[list]:
         else:
             out[-1] = [out[-1][0], c[1]] if c[1] != REST else out[-1]
     return out
+
+
+def sounds_from_letters(letters: list[tuple[str, float, float]]) -> list[list]:
+    """[[phoneme, start, end], ...] from a voice that reports when it says each letter [(letter, start, end), ...] of
+    an English line. The times are the voice's own; which sound a letter makes is read from the spelling, as in
+    `shapes_for_text`. Commas and stops are kept, because the mouth rests there. The space between two words is not a
+    rest: the next word's first sound is already being formed in it."""
+    out: list[list] = []
+    word = 0        # sounds so far in this word
+    forming = None  # where the next sound begins to form, when a space or a quotation mark comes before it
+    i = 0
+    while i < len(letters):
+        ch, start, end = letters[i]
+        low = ch.lower()
+        after = letters[i + 1][0].lower() if i + 1 < len(letters) else ""
+        i += 1
+        if not low.isalpha():
+            if low in ",.;:!?":
+                out.append([low, start, end])
+                forming = None
+            elif forming is None:
+                forming = start
+            if low != "'":
+                word = 0
+            continue
+        if low + after in _SPELLINGS:
+            low, end = _SPELLINGS[low + after], letters[i][2]
+            i += 1
+        elif low == "e" and word > 1 and not after.isalpha() and after != "'":      # a silent final e
+            out[-1][2] = end
+            continue
+        out.append([low, start if forming is None else forming, end])
+        forming = None
+        word += 1
+    return [[s, round(float(a), 3), round(float(b), 3)] for s, a, b in out]
 
 
 def cues_from_phonemes(phonemes: list[tuple[str, float, float]]) -> list[list]:
