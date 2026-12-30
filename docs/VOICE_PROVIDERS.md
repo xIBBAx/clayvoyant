@@ -1,17 +1,19 @@
 # Voice providers
 
-Each character has a voice. A voice comes from one of five providers:
+Each character has a voice. You can choose a different provider for each language.
 
 | Provider | Cost | Account | What it sounds like | Tested how |
 |---|---|---|---|---|
 | `kokoro` | free | none | a natural neural voice that runs on your computer: British and American English, Hindi | synthesised and rendered into films on the reference laptop; request building and failures in every test run |
+| `indic-tiny` | free | none | Indian English, one woman and one man, on your computer | spoken for real on the reference laptop and checked by a speech recogniser; request building and failures in every test run. Not yet judged by a panel of listeners |
 | `recorded` | free | none | your own recordings, one file per line | end to end, every test run |
 | `offline` | free | none | espeak-ng's robotic voice if installed, otherwise silence timed like speech | end to end, every test run |
 | `sarvam` | paid per character (your account) | [Sarvam AI](https://docs.sarvam.ai/) | natural Indian-language voices (Bulbul models) | request and error handling against recorded responses; **no live call has been made for this release** |
 | `elevenlabs` | paid per character (your account) | [ElevenLabs](https://elevenlabs.io/docs/) | natural multilingual voices | request and error handling against recorded responses; **no live call has been made for this release** |
 
-`--voices kokoro` (or `recorded`, or `offline`) on `sastudio film` and `sastudio render` uses one
-free provider for the whole cast in that render, whatever the project says.
+`--voices kokoro` (or `indic-tiny`, `recorded` or `offline`) uses one free provider for the whole cast,
+whatever the project says, for that command only. It works with `film`, `render`, `check --lang`,
+`voices plan` and `voices generate`. A voice that cannot read the language says so before anything is made.
 
 The offline provider proves that the pipeline works. It says nothing about whether Sarvam or
 ElevenLabs will work with your account; check that with a tiny live run (below) before you
@@ -38,7 +40,8 @@ characters:
         hi-IN: { provider: sarvam, model: "bulbul:v3", speaker: "rahul" }
 ```
 
-A per-language entry must name its `provider`. Settings are merged with the main voice's settings.
+A per-language entry must name its `provider`. It inherits the main voice's settings only
+when both use the same provider.
 
 Provider-wide options go in `voices.providers`:
 
@@ -80,7 +83,7 @@ same from render to render.
 What to know before relying on it:
 
 - **There is no Indian-English accent.** Lines in `en-IN` are read by a British voice (or an
-  American one if you name it). For Indian English use Sarvam, or record the lines.
+  American one if you name it). For Indian English use [Indic Tiny](#indic-tiny), Sarvam or a recording.
 - **Hindi** has four voices; the model's authors grade them below the English ones. Mixed
   Hindi-English lines are spoken. Listen before you publish; this project has checked that the
   output is speech and is timed correctly, not how natural a native speaker finds it.
@@ -92,6 +95,58 @@ What to know before relying on it:
 Licences: Kokoro-82M's weights are Apache-2.0; the `kokoro-onnx` package is MIT; its text front
 end (`phonemizer`, `espeak-ng`) is GPL-3.0. None of them is part of this package: `pip` installs
 them beside it, and the model is downloaded to `~/.cache/sastudio/kokoro` (or `SASTUDIO_KOKORO_DIR`).
+
+## Indic Tiny
+
+Free Indian English, in a woman's and a man's voice, on your computer. Nothing is sent anywhere.
+
+```bash
+pip install "clayvoyant[voices]"           # ONNX Runtime comes with it
+sastudio voices install indic-tiny         # downloads the model once (91 MB) and checks it
+sastudio film my-film --preset draft --lang en-IN --voices indic-tiny     # the whole cast, this time only
+```
+
+To give one person the voice for good, name it for the language it should speak. Hindi, including Hindi in Roman
+letters, keeps its own voice:
+
+```yaml
+voice:
+  provider: kokoro
+  speaker: hf_alpha
+  languages:
+    en-IN: { provider: indic-tiny }
+```
+
+| | |
+|---|---|
+| `speaker` | `female` or `male`. Left out, a character gets the one that matches their `gender`, or always the same one if it is not given |
+| `settings.speed` | 0.5 to 2.0, 1.0 by default. Set `voices.providers.indic-tiny.settings.speed` for the whole project |
+| Languages | English only. Any English is read with an Indian accent, and `sastudio voices plan` says so |
+
+What to know before relying on it:
+
+- **There are two voices.** Two men in one scene sound like the same man. Mix in [Kokoro](#kokoro),
+  [recordings](#recorded) or Sarvam for a larger cast.
+- **It reads calmly**, like a narrator. It does not act.
+- **Listen to every line.** The first sound of a short sentence is sometimes unclear ("Who's Sam?"). Change how that line
+  is said, `spoken: { en-IN: "Who is Sam?" }`, and only that line is made again. It reads names by their letters: for
+  one it gets wrong, write it the way it sounds, `pronunciation: { indic-tiny: { text: Shivawn } }` for Siobhan.
+- **Numbers and symbols must be written as they are said**, under `spoken:` ("nineteen thirty"). The voice cannot read
+  them, so the line is refused, by name, before anything is made. Initials are said letter by letter (KYC, UPI).
+- **The mouths follow it.** The model decides how long to hold each letter, and the clay renderer uses those times: in a
+  test, twice as many lip closures fell within two frames of the real ones as without them. Which sound a letter makes
+  is read from the spelling.
+
+On the reference laptop (Intel Core i7-10750H) it speaks about 20 times faster than real time, on two threads, in
+260 MB of memory. [How it was chosen and tested](OFFLINE_VOICES.md) has the measurements.
+
+The model is [Indic Tiny TTS: Indian English](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-english) by Sulabh
+Katiyar. Its weights are **CC BY 4.0: you may use them in any film, also a paid one, and you must credit them**. Every
+film made with the voice carries the credit in its `manifest.json` (`voices.credits`), and `render` and `film` print it.
+Put it in your description, or on the last card with `project.credits.extra`. The model is not part of this package: it
+is downloaded to `~/.cache/sastudio/indic-tiny` (or `SASTUDIO_INDIC_TINY_DIR`), one fixed release, each file checked by
+its SHA-256. It needs nothing under the GPL. To install it without Kokoro and Kokoro's GPL parts, use
+`pip install clayvoyant onnxruntime`.
 
 ## Recorded
 

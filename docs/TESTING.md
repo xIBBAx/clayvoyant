@@ -110,6 +110,11 @@ functions in `tests/`.
 | Duplicate billable requests, resume after failure | PASS | `test_identical_lines_requested_once`, `test_live_generation_caches_and_is_idempotent` |
 | Two generation runs at once | PASS | `test_lock_blocks_concurrent_runs` |
 | A dry run never calls a paid provider | PASS | `test_dry_run_never_calls_paid_provider` |
+| A free voice for the whole cast in a language it cannot read | PASS | `test_a_cast_override_cannot_read_spanish_as_english` |
+| A number, a symbol or another script given to a voice that reads letters only | PASS | `test_a_number_or_another_script_cannot_disappear_from_the_line` |
+| A downloaded voice model that was changed, cut short or never arrived | PASS | `test_the_install_command_checks_each_file_before_it_takes_its_place`, `test_a_changed_model_file_is_refused_before_the_runtime_reads_any` |
+| Indic Tiny with its real model | PASS | `test_the_real_voice_says_a_line_and_reports_when`, where the model is installed (Ubuntu and Windows, 2026-12-30); measurements in [OFFLINE_VOICES.md](OFFLINE_VOICES.md) |
+| Indic Tiny judged by Indian listeners | UNVERIFIED | a speech recogniser understood it; no panel has listened |
 | Changed provider response format | UNVERIFIED | parse errors are mapped to provider errors, but no test simulates a schema change |
 | Mixed providers in one film | UNVERIFIED | every line is converted to mono 48 kHz and levelled; not tested with real provider audio |
 | Real Sarvam and ElevenLabs requests | BLOCKED | needs a paid account and an authorised budget; not run for this release |

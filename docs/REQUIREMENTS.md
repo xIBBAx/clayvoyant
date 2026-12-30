@@ -29,13 +29,14 @@ only an estimate of speech.
 ## Clay films
 
 Blender 4.2 or newer, the `clay` extra (numpy, scipy, scikit-image) and, for free voices, the
-`voices` extra and the Kokoro model (350 MB, once). A GPU is not required but makes filming many
+`voices` extra and the Kokoro model (350 MB, once) or, for Indian English, Indic Tiny (91 MB, once). A GPU is not required but makes filming many
 times faster. Measured on the same laptop with a GeForce GTX 1660 Ti (6 GB), on 2026-11-11:
 
 | Job | Wall clock | Peak memory |
 |---|---|---|
 | Sculpt the sample's three characters | 46 s | 0.9 GB |
 | Voice its 13 lines with Kokoro (47 s of speech) | 26 s | 0.6 GB |
+| Voice the 14 English lines of Nineteen Thirty with Indic Tiny (92 s of speech; on 2026-12-30, with other work running) | 16 s | 0.26 GB |
 | Film and assemble the 82-second sample at `preview`, every shot from nothing | 55 min 11 s | 1.97 GB |
 | The same when only its last shot changed (16 reused, 1 filmed) | 3 min 17 s | 1.8 GB |
 

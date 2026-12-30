@@ -40,7 +40,8 @@ Look at frames before saying a film is finished: `ffmpeg -ss 12 -i FILM.mp4 -fra
 ## Rules that are easy to break
 
 - **Nothing paid runs by itself.** Never add `--live`, and never set a character budget, unless
-  the person asked for a paid voice and named a limit. Kokoro, recorded and offline voices are free.
+  the person asked for a paid voice and named a limit. Kokoro, Indic Tiny, recorded and offline voices
+  are free.
 - **Advice in a film must be true.** Safety advice (helpline numbers, what a bank will never ask)
   comes from a public advisory, linked in the scene's `policy_note` or the docs. Do not write a
   number, a portal or a rule from memory.

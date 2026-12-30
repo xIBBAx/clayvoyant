@@ -93,6 +93,10 @@ touches are filmed again.
 
 - **English and Hindi, free and offline.** Kokoro speaks Hindi with four voices and reports the
   timing of every sound, so mouths follow the words exactly. Subtitles are in Devanagari.
+- **Indian English, free and offline.** [Indic Tiny](VOICE_PROVIDERS.md#indic-tiny) reads English in an
+  Indian accent, in a woman's and a man's voice: `sastudio voices install indic-tiny`, then add
+  `--lang en-IN --voices indic-tiny` to `film` or `render`. To keep it for one person, add
+  `en-IN: { provider: indic-tiny }` to their `voice.languages`; both Hindi films keep their voices.
 - **Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu.** Two ways:
   - [Record the lines](VOICE_PROVIDERS.md#recorded): one file per line, a phone's recorder is
     enough. Free, and the voices are your own people's.
@@ -132,8 +136,8 @@ touches are filmed again.
   way and say it another with `spoken:` (the template shows "1930" and says "उन्नीस तीस").
 
 Every translation in the template was written for it and should be read by a fluent speaker from
-your audience before you film. Kokoro has no Indian-English accent: English lines are read in a
-British voice.
+your audience before you film. The template reads English in Kokoro's British voices unless you choose
+[Indic Tiny](VOICE_PROVIDERS.md#indic-tiny).
 
 ## Making it yours
 

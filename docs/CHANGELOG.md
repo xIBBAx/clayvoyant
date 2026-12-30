@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Free Indian English, offline.** A new voice provider, `indic-tiny`, reads English in an Indian accent in a woman's and
+  a man's voice, on an ordinary CPU, with no account and no key: `sastudio voices install indic-tiny` (91 MB, once), then
+  `--voices indic-tiny`. It reports how long it holds each letter, so mouths in clay films follow it. The model is Indic
+  Tiny TTS by Sulabh Katiyar (CC BY 4.0): films made with it carry the credit in their manifest. Existing projects keep
+  their voices and their cached takes (#22).
+- **`sastudio voices plan` and `voices generate` take `--voices`**, as `render` and `film` do, and the plan says which
+  accent each language is read in (`en-IN read as en-GB`).
+- **A whole-cast voice is refused in a language it cannot read.** `--voices kokoro` on a Spanish project read every line
+  as British English without a word. It now stops before anything is made.
+
 ## 0.4.1 (2026-12-18)
 
 A security release: a project from someone else could run commands on the computer that rendered it, and send writes

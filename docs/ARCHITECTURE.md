@@ -13,7 +13,7 @@ flowchart TD
     C --> D["Voice plan<br/>one request per unique line"]
     D --> E{"Voice cache hit?"}
     E -- yes --> G
-    E -- no --> F["Generate speech<br/>offline / Sarvam / ElevenLabs<br/>budget, retries, ledger"]
+    E -- no --> F["Generate speech<br/>local voices / recordings / paid APIs<br/>budget, retries, ledger"]
     F --> G["Prepare lines<br/>mono 48 kHz, trimmed, levelled"]
     G --> H["Scene timelines<br/>frame-exact beats at 24 fps"]
     H --> I{"Scene key unchanged?"}
@@ -93,7 +93,7 @@ films nothing again, and a change to the engine's code films the affected shots 
 | `text/speech.py` | Spoken-text rules: lexicon, abbreviations, emails and URLs read as words. |
 | `text/romanize.py` | Hindi in Roman letters (`hi-Latn`): the Hindi film's words spelled the everyday way, with `data/romanize_hi.json` for borrowed and settled words. |
 | `voices/base.py` | The provider interface, request and audio types, WAV checks, retry policy. |
-| `voices/kokoro.py`, `recorded.py`, `offline.py`, `sarvam.py`, `elevenlabs.py` | One adapter per provider: validation against its catalogue, request building, error mapping. Kokoro (free, on this computer) also reports phoneme timings; recorded reads your own files. |
+| `voices/kokoro.py`, `indic_tiny.py`, `recorded.py`, `offline.py`, `sarvam.py`, `elevenlabs.py` | One adapter per provider: validation against its catalogue, request building, error mapping. Kokoro and Indic Tiny (free, on this computer) also report when each sound is said; recorded reads your own files. |
 | `voices/registry.py` | Looks providers up by name. |
 | `voices/engine.py` | Plan, cache, budget, rate limit, retries, lock and ledger. |
 | `voices/lexicon.py` | Exports pronunciations in each provider's own format. |

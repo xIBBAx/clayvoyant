@@ -274,6 +274,7 @@
         "elevenlabs",
         "offline",
         "kokoro",
+        "indic-tiny",
         "recorded"
       ]
     },
@@ -1247,6 +1248,16 @@
                   }
                 }
               },
+              "indic-tiny": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 80
+                  }
+                }
+              },
               "offline": {
                 "type": "object",
                 "additionalProperties": false,
@@ -1464,6 +1475,23 @@
                 "model_dir": {
                   "type": "string",
                   "maxLength": 300
+                }
+              }
+            },
+            "indic-tiny": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "settings": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "speed": {
+                      "type": "number",
+                      "minimum": 0.5,
+                      "maximum": 2.0
+                    }
+                  }
                 }
               }
             },

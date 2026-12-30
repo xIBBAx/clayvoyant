@@ -87,7 +87,7 @@ def voice_checks(project_dir: Path) -> list[Check]:
     voice cannot run used to pass every check and fail on its first line."""
     from .errors import StudioError
     from .project import load_project
-    from .voices import kokoro
+    from .voices import indic_tiny, kokoro
     from .voices.offline import find_espeak
 
     try:
@@ -113,6 +113,17 @@ def voice_checks(project_dir: Path) -> list[Check]:
                              "sastudio voices install kokoro  (about 350 MB, once)"))
         else:
             out.append(Check(f"Voice kokoro ({who})", "ok", f"model in {kokoro.model_dir(defaults.get('kokoro'))}"))
+    if "indic-tiny" in used:
+        name = f"Voice indic-tiny ({', '.join(sorted(used['indic-tiny']))})"
+        if not _has_module("onnxruntime"):
+            out.append(Check(name, "fail", "the onnxruntime package is not installed", indic_tiny.SETUP))
+        else:
+            try:
+                indic_tiny.verify_model(indic_tiny.model_dir())
+            except StudioError as e:
+                out.append(Check(name, "fail", e.message, e.hint))
+            else:
+                out.append(Check(name, "ok", f"model in {indic_tiny.model_dir()}"))
     if "offline" in used:
         who = ", ".join(sorted(used["offline"]))
         engine = (defaults.get("offline") or {}).get("engine", "auto")

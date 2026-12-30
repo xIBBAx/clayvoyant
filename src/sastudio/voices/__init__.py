@@ -1,1 +1,1 @@
-"""Speech providers (Sarvam, ElevenLabs, offline)."""
+"""Local speech, recorded lines and paid speech services."""

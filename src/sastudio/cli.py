@@ -14,6 +14,7 @@ from pathlib import Path
 from . import __version__
 from .errors import StudioError
 from .safepath import atomic_write_text
+from .voices.registry import FREE_PROVIDERS
 
 TEMPLATES = ("starter", "short", "education", "india")
 
@@ -214,8 +215,8 @@ def cmd_check(a) -> int:
     elif a.lang:
         if a.lang not in p.languages:
             raise StudioError(f"This project has no {a.lang} text.", f"Languages: {', '.join(p.languages)}.")
-        if a.voices and a.voices not in ("kokoro", "offline", "recorded"):
-            raise StudioError(f"--voices {a.voices} is not a free provider.", "Use kokoro, recorded or offline.")
+        if a.voices and a.voices not in FREE_PROVIDERS:
+            raise StudioError(f"--voices {a.voices} is not a free provider.", f"Choose from {', '.join(FREE_PROVIDERS)}.")
         jobs = C.voiced_jobs(p, a.lang, scene_ids=scenes, shots=a.shots or "", voices=a.voices)
     else:
         jobs = C.planned_jobs(p, scene_ids=scenes, shots=a.shots or "")
@@ -441,11 +442,20 @@ def cmd_script(a) -> int:
 def _print_plan(p, plan) -> None:
     summ = plan.summary()
     for prov, info in summ.items():
-        print(f"{prov}: {info['lines']} lines, {info['cached']} cached, {info['to_generate']} to generate, "
-              f"{info['characters']:,} characters")
+        cost = "free" if prov in FREE_PROVIDERS else f"{info['characters']:,} characters"
+        print(f"{prov}: {info['lines']} lines, {info['cached']} cached, {info['to_generate']} to generate, {cost}")
+        if prov in ("kokoro", "indic-tiny"):
+            speakers: dict[tuple[str, str], set[str]] = {}
+            for it in plan.items:
+                if it.req.provider == prov:
+                    f = it.req.fields
+                    speakers.setdefault((it.utt.language, f["accent"]), set()).add(f["voice"])
+            for (lang, accent), names in sorted(speakers.items()):
+                label = lang if lang == accent else f"{lang} read as {accent}"
+                print(f"  {label}: {', '.join(sorted(names))}")
     rows = plan.cost(p.voices_cfg.get("prices") or {})
     for r in rows:
-        if r["provider"] == "offline":
+        if r["provider"] in FREE_PROVIDERS:
             continue
         if "estimate" in r:
             print(f"  {r['provider']} {r['model']}: {r['characters']:,} chars ~ {r['estimate']} {r['currency']} "
@@ -458,9 +468,21 @@ def _print_plan(p, plan) -> None:
 def cmd_voices(a) -> int:
     from .voices.engine import build_plan, generate
 
+    if a.voices and a.action not in ("plan", "generate"):
+        raise StudioError("--voices applies only to voices plan and voices generate.")
     if a.action == "install":
+        if a.project == "indic-tiny":
+            from .voices import indic_tiny
+
+            print("Indic Tiny TTS: free Indian English, two voices, on this computer (model weights: CC BY 4.0, by "
+                  "Sulabh Katiyar).")
+            d = indic_tiny.install()
+            print(f"Ready in {d}. Give a character  voice: {{ provider: indic-tiny }}  or try it on the whole cast with "
+                  "--voices indic-tiny.")
+            return 0
         if a.project != "kokoro":
-            raise StudioError(f"Nothing to install for '{a.project}'.", "Use: sastudio voices install kokoro")
+            raise StudioError(f"Nothing to install for '{a.project}'.",
+                              "Use: sastudio voices install kokoro, or: sastudio voices install indic-tiny")
         from .voices import kokoro
 
         print("Kokoro-82M: a free neural voice that runs on this computer (model weights: Apache-2.0).")
@@ -468,15 +490,17 @@ def cmd_voices(a) -> int:
         print(f"Ready in {d}. Give a character  voice: {{ provider: kokoro }}  or render with --voice-fallback kokoro.")
         return 0
     p = _load(a.project)
+    if a.voices and a.lang and a.lang not in p.languages:
+        raise StudioError(f"This project has no {a.lang} text.", f"Languages: {', '.join(p.languages)}.")
     langs = [a.lang] if a.lang else p.languages
-    plan = build_plan(p, langs, _scenes(a.scenes))
+    plan = build_plan(p, langs, _scenes(a.scenes), fallback_provider=a.voices)
     if a.action == "plan":
         _print_plan(p, plan)
         return 0
     if a.action == "generate":
         _print_plan(p, plan)
         if not a.live:
-            print("Dry run: free offline voices are generated; nothing paid is requested. Add --live to call paid providers.")
+            print("Free voices are made now; nothing paid is requested. Add --live to call paid providers.")
         rep = generate(p, plan, live=a.live, max_characters=a.max_characters, max_requests=a.max_requests)
         print(f"generated {rep.generated}, reused {rep.reused}, paid lines waiting {rep.skipped_paid}, "
               f"billable characters sent {rep.characters_billed:,}, requests {rep.requests}")
@@ -700,7 +724,7 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--preset", choices=["draft", "preview", "final"], help="960x540, 1280x720 or 1920x1080")
     s.add_argument("--voice-fallback", choices=["offline", "kokoro"],
                    help="for lines with no generated audio yet: kokoro (free neural voice) or offline (placeholder)")
-    s.add_argument("--voices", choices=["kokoro", "recorded", "offline"],
+    s.add_argument("--voices", choices=FREE_PROVIDERS,
                    help="one free voice provider for the whole cast in this render, whatever the project says")
     s.add_argument("--burn-subtitles", action="store_true")
     s.add_argument("--allow-placeholder-contacts", action="store_true",
@@ -722,7 +746,7 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--jobs", type=int, default=2, help="Blenders at once (default 2)")
     s.add_argument("--lang", help="time every shot from this language's voices, as `film --lang` will (free voices are "
                                   "made or reused; nothing paid is called). Without it, shots are timed from the words")
-    s.add_argument("--voices", help="with --lang: one free voice for the whole cast (kokoro, recorded or offline), as "
+    s.add_argument("--voices", help=f"with --lang: one free voice for the whole cast ({', '.join(FREE_PROVIDERS)}), as "
                                     "`film --voices`")
     s.set_defaults(fn=cmd_check)
 
@@ -753,6 +777,8 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser("voices", help="plan or generate dialogue audio")
     s.add_argument("action", choices=["plan", "generate", "lexicon", "install"])
     s.add_argument("project")
+    s.add_argument("--voices", choices=FREE_PROVIDERS,
+                   help="plan or generate with one free provider for the whole cast, as in render --voices")
     s.add_argument("--lang")
     s.add_argument("--scenes")
     s.add_argument("--live", action="store_true", help="allow paid API requests (needs a budget)")
@@ -773,7 +799,7 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--preset", choices=["draft", "preview", "final"])
     s.add_argument("--voice-fallback", choices=["offline", "kokoro"],
                    help="for lines with no generated audio yet: kokoro (free neural voice) or offline (placeholder)")
-    s.add_argument("--voices", choices=["kokoro", "recorded", "offline"],
+    s.add_argument("--voices", choices=FREE_PROVIDERS,
                    help="one free voice provider for the whole cast in this render, whatever the project says")
     s.add_argument("--burn-subtitles", action="store_true")
     s.add_argument("--allow-placeholder-contacts", action="store_true",

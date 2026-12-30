@@ -47,6 +47,7 @@ from .timeline import (
     scene_audio,
 )
 from .voices.engine import STATE_DIR, build_plan, generate
+from .voices.registry import FREE_PROVIDERS, PROVIDERS
 
 FPS = 24
 PREP_VERSION = "1"
@@ -366,8 +367,9 @@ def build(project: Project, *, language: str | None = None, scene_ids=None, pres
     work = project.root / STATE_DIR / "work" / lang
     log(f"Building {project.title!r} [{lang}] preset={preset} jobs={jobs}")
 
-    if voices and voices not in ("kokoro", "offline", "recorded"):
-        raise ConfigError(f"--voices {voices} is not a free provider.", "Use kokoro, recorded or offline; paid providers are set per character.")
+    if voices and voices not in FREE_PROVIDERS:
+        raise ConfigError(f"--voices {voices} is not a free provider.",
+                          f"Choose from {', '.join(FREE_PROVIDERS)}. Paid providers are set per character.")
     speak = spoken_language(lang)       # hi-Latn is the hi-IN film with its words in Roman letters: same voices, same shots
     raw, fallback_lines = resolve_voices(project, speak, scene_ids, fallback=fallback, log=log, override=voices)
     prepared = prepare_lines(raw, project.root / STATE_DIR / "work" / "lines", jobs)
@@ -532,6 +534,8 @@ def build(project: Project, *, language: str | None = None, scene_ids=None, pres
     }
     atomic_write_text(result.manifest, json.dumps(manifest, indent=1, ensure_ascii=False))
     result.video, result.srt, result.vtt, result.transcript = final, srt, vtt, transcript
+    for credit in manifest["voices"]["credits"]:
+        log(f"Credit this film owes: {credit}")
     log(f"Done: {final.name} ({total_frames / FPS:.1f}s, {probe['width']}x{probe['height']}, "
         f"{loud['measured']['lufs'] if loud.get('measured') and loud['measured'].get('lufs') is not None else 'silent'} LUFS) "
         f"in {manifest['seconds_to_build']}s")
@@ -543,7 +547,8 @@ def _voice_summary(project: Project, raw: dict[str, Path], fallback_lines: set[s
     for _line_id, p in raw.items():
         prov = p.parent.parent.name
         counts[prov] = counts.get(prov, 0) + 1
-    return {"lines_by_provider": counts, "placeholder_lines": sorted(fallback_lines)}
+    credits = [PROVIDERS[name].credit for name in counts if name in PROVIDERS and PROVIDERS[name].credit]
+    return {"lines_by_provider": counts, "placeholder_lines": sorted(fallback_lines), "credits": credits}
 
 
 def _iso639_2(lang: str) -> str:
